@@ -2408,8 +2408,9 @@
               Каждый раз вас ждут 5 случайных отделов из 9. Соберите улики и назовите похитителя. Но предупреждаем: в этом деле не всё так очевидно, как кажется…
             </p>
 
+            <div class="mode-heading">✍️ Как тебя зовут, детектив? Имя попадёт в общую турнирную таблицу</div>
             <input type="text" class="name-input" id="player-name" maxlength="18"
-              placeholder="Имя детектива — для турнирной таблицы"
+              placeholder="Напиши имя или ник — например, Женя К."
               value="${escapeHtml(state.playerName)}" />
 
             <div class="mode-heading">Выберите режим расследования</div>
@@ -2450,6 +2451,13 @@
         });
 
         document.getElementById('start-btn').addEventListener('click', () => {
+          if (!state.playerName.trim()) {
+            nameInput.focus();
+            nameInput.style.borderColor = '#ff2d95';
+            nameInput.style.boxShadow = '0 0 16px rgba(255, 45, 149, 0.5)';
+            nameInput.placeholder = 'Сначала напиши имя — оно нужно для таблицы!';
+            return;
+          }
           audio.startMusic();
           state.locationIndex = 0;
           state.score = 0;
