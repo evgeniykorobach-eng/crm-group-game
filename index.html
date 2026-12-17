@@ -2395,6 +2395,46 @@
         updateDossierHud();
         scoreValueEl.textContent = state.score;
 
+        if (!state.playerName.trim()) {
+          rootEl.innerHTML = `
+            <section class="screen-card">
+              <div class="scene-frame">
+                <img src="${PHOTOS.bgCity}" alt="Ночной город, офис CRM-group" />
+                <span class="scene-badge">Кейс №2026 • Офис CRM-group</span>
+              </div>
+              <h1>Ограбление года: кто украл подарки?</h1>
+              <div class="mode-heading">✍️ Шаг 1. Представься, детектив!</div>
+              <p class="lead-text">
+                Твоё имя попадёт в общую турнирную таблицу CRM-group — коллеги увидят, кто лучший сыщик офиса.
+                Без имени расследование не начать!
+              </p>
+              <input type="text" class="name-input" id="gate-name" maxlength="18"
+                placeholder="Напиши имя или ник — например, Женя К." />
+              <button type="button" class="btn-primary" id="gate-btn">Далее →</button>
+            </section>
+          `;
+
+          const gateInput = document.getElementById('gate-name');
+          gateInput.focus();
+          const submitGate = () => {
+            const nm = gateInput.value.trim();
+            if (!nm) {
+              gateInput.style.borderColor = '#ff2d95';
+              gateInput.style.boxShadow = '0 0 16px rgba(255, 45, 149, 0.5)';
+              gateInput.placeholder = 'Имя обязательно — без него никак!';
+              return;
+            }
+            state.playerName = nm;
+            localStorage.setItem('crmGroupPlayer', nm);
+            renderStart();
+          };
+          document.getElementById('gate-btn').addEventListener('click', submitGate);
+          gateInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') submitGate();
+          });
+          return;
+        }
+
         rootEl.innerHTML = `
           <section class="screen-card">
             <div class="scene-frame">
