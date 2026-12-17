@@ -2279,15 +2279,47 @@
       // 5.5 ТУРНИРНАЯ ТАБЛИЦА (localStorage)
       // =========================================================
       const BOARD_KEY = 'crmGroupBoard2026';
+      const SUPABASE_URL = 'https://dhhvgjkzdwwcmtnmpass.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_suL9fEIrkhLibtr0tTBceg_pcCs4e2u';
+
       function loadBoard() {
         try { return JSON.parse(localStorage.getItem(BOARD_KEY)) || []; }
         catch (e) { return []; }
+      }
+      function mergeBoards(a, b) {
+        const map = {};
+        a.concat(b).forEach(e => {
+          if (!e || !e.id) return;
+          if (!map[e.id] || (e.score || 0) > (map[e.id].score || 0)) map[e.id] = e;
+        });
+        return Object.values(map).sort((x, y) => y.score - x.score).slice(0, 50);
       }
       function upsertBoardEntry(entry) {
         const board = loadBoard().filter(e => e.id !== entry.id);
         board.push(entry);
         board.sort((a, b) => b.score - a.score);
         localStorage.setItem(BOARD_KEY, JSON.stringify(board.slice(0, 50)));
+        syncBoardEntry(entry);
+      }
+      function syncBoardEntry(entry) {
+        fetch(SUPABASE_URL + '/rest/v1/scores', {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': 'Bearer ' + SUPABASE_KEY,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({ id: entry.id, name: entry.name, score: entry.score, clues: entry.clues })
+        }).catch(() => {});
+      }
+      function fetchRemoteBoard() {
+        return fetch(SUPABASE_URL + '/rest/v1/scores?select=*&order=score.desc&limit=50', {
+          headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+        }).then(res => {
+          if (!res.ok) throw new Error('http ' + res.status);
+          return res.json();
+        });
       }
 
       const state = {
@@ -2847,7 +2879,20 @@
         clearLocTimer();
         state.screen = 'board';
 
-        const board = loadBoard();
+        drawLeaderboard(loadBoard(), '⏳ Обновляю общую таблицу…');
+
+        fetchRemoteBoard().then(remote => {
+          if (state.screen !== 'board') return;
+          const merged = mergeBoards(loadBoard(), remote);
+          localStorage.setItem(BOARD_KEY, JSON.stringify(merged));
+          drawLeaderboard(merged, '🌐 Общая таблица для всех коллег — обновляется онлайн.');
+        }).catch(() => {
+          if (state.screen !== 'board') return;
+          drawLeaderboard(loadBoard(), '📴 Нет связи с общей таблицей — показаны результаты с этого устройства.');
+        });
+      }
+
+      function drawLeaderboard(board, note) {
         const rows = board.map((e, i) => {
           const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '.';
           const me = state.boardEntry && e.id === state.boardEntry.id;
@@ -2865,7 +2910,7 @@
           <section class="screen-card">
             <div class="loc-step">Зал славы CRM-group</div>
             <h1>🏆 Турнирная таблица</h1>
-            <p class="lead-text">Лучшие детективы офиса. Таблица хранится на этом устройстве — удобно играть всем по очереди с одного экрана.</p>
+            <p class="lead-text">Лучшие детективы офиса. ${escapeHtml(note)}</p>
             ${board.length
               ? `<table class="board-table">
                   <thead><tr><th>#</th><th>Детектив</th><th>Очки</th><th>Улики</th></tr></thead>
