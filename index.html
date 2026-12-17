@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🎄</text></svg>" />
+  <title>Новогоднее расследование — CRM-group</title>
+  <style>
+    :root {
+      --bg-deep: #091224;
+      --bg-mid: #122346;
+      --card-bg: rgba(16, 30, 60, 0.88);
+      --card-border: rgba(246, 196, 69, 0.32);
+      --gold: #f6c445;
+      --gold-light: #ffe082;
+      --red: #d9383a;
+      --red-bright: #ff5252;
+      --green: #2ecc71;
+      --text: #f7f9fc;
+      --text-muted: #b8c7e0;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 15%, rgba(217, 56, 58, 0.18), transparent 42%),
+                  radial-gradient(circle at 80% 10%, rgba(246, 196, 69, 0.16), transparent 40%),
+                  linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #0c1730 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Падающий снег поверх всех экранов */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Новогодняя гирлянда */
+    .garland-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 22px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 90;
+      overflow: hidden;
+    }
+
+    .garland-wire {
+      position: fixed;
+      top: -6px;
+      left: 0;
+      right: 0;
+      height: 14px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+      z-index: 89;
+    }
+
+    .bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50% 50% 60% 60%;
+      margin-top: 4px;
+      animation: twinkle 2.2s infinite ease-in-out;
+    }
+
+    .bulb:nth-child(4n+1) { background: #ff5252; box-shadow: 0 0 12px 3px rgba(255, 82, 82, 0.75); animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #ffd54f; box-shadow: 0 0 12px 3px rgba(255, 213, 79, 0.75); animation-delay: 0.5s; }
+    .bulb:nth-child(4n+3) { background: #4fc3f7; box-shadow: 0 0 12px 3px rgba(79, 195, 247, 0.75); animation-delay: 1.1s; }
+    .bulb:nth-child(4n+4) { background: #66bb6a; box-shadow: 0 0 12px 3px rgba(102, 187, 106, 0.75); animation-delay: 1.6s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.92); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 16px 40px;
+    }
+
+    /* Шапка на каждом экране */
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(12, 24, 48, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 12px 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 13px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--red) 0%, #9b1c1e 100%);
+      border: 1px solid rgba(255, 224, 130, 0.5);
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.03em;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(217, 56, 58, 0.4);
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dossier-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .dossier-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      transition: all 0.3s ease;
+    }
+
+    .dossier-dot.found {
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    .dossier-dot.missed {
+      background: rgba(255, 82, 82, 0.55);
+    }
+
+    .score-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(246, 196, 69, 0.2), rgba(246, 196, 69, 0.06));
+      border: 1px solid rgba(246, 196, 69, 0.5);
+      font-weight: 700;
+      color: var(--gold-light);
+      font-size: 0.96rem;
+    }
+
+    .score-pop {
+      position: absolute;
+      right: 6px;
+      top: -10px;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #69f0ae;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      animation: floatUp 1.2s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+      20% { opacity: 1; transform: translateY(-4px) scale(1.15); }
+      100% { opacity: 0; transform: translateY(-34px) scale(1); }
+    }
+
+    .mute-btn {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .mute-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--gold);
+    }
+
+    /* Главная карточка экрана */
+    .screen-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      animation: cardEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(16px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #ffffff 0%, var(--gold-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+
+    .lead-text {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 20px;
+    }
+
+    .scene-frame {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(246, 196, 69, 0.3);
+      background: #081020;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .scene-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 360px;
+      object-fit: cover;
+    }
+
+    .scene-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(9, 18, 36, 0.86);
+      border: 1px solid rgba(246, 196, 69, 0.45);
+      color: var(--gold-light);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+
+    /* Выбор режима */
+    .mode-heading {
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+
+    .modes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .mode-card {
+      cursor: pointer;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 10px;
+      color: var(--text);
+      transition: all 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mode-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(246, 196, 69, 0.55);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .mode-card.active {
+      border-color: var(--gold);
+      background: linear-gradient(160deg, rgba(246, 196, 69, 0.16), rgba(217, 56, 58, 0.12));
+      box-shadow: 0 0 24px rgba(246, 196, 69, 0.22);
+    }
+
+    .mode-cover {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .mode-title {
+      font-weight: 800;
+      font-size: 1.02rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Кнопки */
+    .btn-primary {
+      cursor: pointer;
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--gold) 0%, #e6a825 100%);
+      color: #0d182e;
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: 0.01em;
+      box-shadow: 0 10px 25px rgba(246, 196, 69, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 14px 30px rgba(246, 196, 69, 0.42);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    /* Локация и таймер */
+    .location-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .loc-step {
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold);
+    }
+
+    .timer-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 165px;
+    }
+
+    .timer-bar-bg {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), #ff9800);
+      transition: width 0.25s linear, background 0.3s ease;
+    }
+
+    .timer-bar-fill.danger {
+      background: linear-gradient(90deg, #ff5252, #d50000);
+    }
+
+    .timer-text {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: right;
+      color: var(--gold-light);
+    }
+
+    .timer-text.danger {
+      color: var(--red-bright);
+      animation: pulseText 0.8s infinite;
+    }
+
+    @keyframes pulseText {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    /* Варианты ответов */
+    .answers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .answer-btn {
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.18s ease;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      background: rgba(246, 196, 69, 0.12);
+      border-color: rgba(246, 196, 69, 0.6);
+      transform: translateX(3px);
+    }
+
+    .answer-btn:disabled {
+      cursor: default;
+    }
+
+    .answer-btn.correct {
+      background: rgba(46, 204, 113, 0.2);
+      border-color: var(--green);
+      color: #eafff2;
+    }
+
+    .answer-btn.wrong {
+      background: rgba(217, 56, 58, 0.22);
+      border-color: var(--red-bright);
+      color: #ffecec;
+    }
+
+    .answer-btn.dimmed {
+      opacity: 0.5;
+    }
+
+    .answer-key {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: var(--gold-light);
+    }
+
+    /* Обратная связь после ответа */
+    .feedback-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      animation: cardEnter 0.28s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .feedback-box.ok {
+      background: rgba(46, 204, 113, 0.14);
+      border: 1px solid rgba(46, 204, 113, 0.45);
+    }
+
+    .feedback-box.fail {
+      background: rgba(217, 56, 58, 0.15);
+      border: 1px solid rgba(255, 82, 82, 0.45);
+    }
+
+    .feedback-title {
+      font-weight: 800;
+      font-size: 1.02rem;
+    }
+
+    .feedback-sub {
+      color: var(--text-muted);
+      font-size: 0.93rem;
+    }
+
+    /* Досье в финале */
+    .dossier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .clue-chip {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(246, 196, 69, 0.1);
+      border: 1px solid rgba(246, 196, 69, 0.35);
+      font-size: 0.84rem;
+    }
+
+    .clue-chip.empty {
+      background: rgba(255, 255, 255, 0.03);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .clue-chip strong {
+      display: block;
+      color: var(--gold-light);
+      margin-bottom: 2px;
+    }
+
+    .clue-chip.empty strong {
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    /* Экран результата */
+    .result-hero {
+      text-align: center;
+    }
+
+    .result-score-big {
+      font-size: clamp(2.5rem, 6vw, 3.8rem);
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 0 28px rgba(246, 196, 69, 0.35);
+      line-height: 1.1;
+      margin: 8px 0;
+    }
+
+    .rank-badge {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--red) 0%, #a51d24 100%);
+      border: 1px solid rgba(255, 224, 130, 0.6);
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: #fff;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 22px rgba(217, 56, 58, 0.35);
+    }
+
+    .result-stats {
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      font-size: 0.96rem;
+    }
+
+    @media (max-width: 720px) {
+      .app-shell {
+        padding: 24px 10px 30px;
+      }
+
+      .screen-card {
+        padding: 16px;
+        border-radius: 18px;
+      }
+
+      .modes-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .mode-card {
+        flex-direction: row;
+        align-items: center;
+      }
+
+      .mode-cover {
+        width: 105px;
+        flex-shrink: 0;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+    }
+  
+      /* Бонус-игра: лови мандарины */
+      .bonus-hud {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin: 8px 0 14px;
+      }
+      .bonus-field {
+        position: relative;
+        height: 420px;
+        overflow: hidden;
+        border-radius: 18px;
+        border: 2px solid rgba(246, 196, 69, 0.4);
+        background: linear-gradient(180deg, #0b1833 0%, #172c56 70%, #1e3a6e 100%);
+        touch-action: none;
+        cursor: none;
+      }
+      .bonus-item {
+        position: absolute;
+        top: -50px;
+        font-size: 34px;
+        line-height: 1;
+        user-select: none;
+        pointer-events: none;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+      }
+      .bonus-basket {
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        font-size: 52px;
+        line-height: 1;
+        transform: translateX(-50%);
+        user-select: none;
+        pointer-events: none;
+        filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6));
+      }
+      .bonus-catch-pop {
+        position: absolute;
+        font-weight: 900;
+        font-size: 20px;
+        pointer-events: none;
+        animation: catchPop 0.8s ease-out forwards;
+      }
+      @keyframes catchPop {
+        from { opacity: 1; transform: translateY(0) scale(1); }
+        to { opacity: 0; transform: translateY(-46px) scale(1.35); }
+      }
+    
+      /* ===== Неоновый стиль «ограбления года» ===== */
+      body {
+        background: linear-gradient(180deg, #12061f 0%, #2a0f3d 55%, #4a1259 100%) !important;
+      }
+      .screen-card {
+        background: rgba(14, 6, 28, 0.92) !important;
+        border: 2px solid #00e5ff !important;
+        border-radius: 16px !important;
+        box-shadow: 0 0 24px rgba(0, 229, 255, 0.35), 0 0 60px rgba(255, 45, 149, 0.18) !important;
+      }
+      h1, h2 {
+        color: #ff2d95 !important;
+        text-shadow: 0 0 14px rgba(255, 45, 149, 0.8), 0 0 40px rgba(255, 45, 149, 0.4) !important;
+      }
+      .lead-text, .mode-desc, .feedback-sub, .result-stats { color: #cfd8dc !important; }
+      .loc-step, .scene-badge, .mode-heading {
+        color: #00e5ff !important;
+        text-shadow: 0 0 10px rgba(0, 229, 255, 0.7) !important;
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, #ff2d95, #ff6d00) !important;
+        border: 2px solid #00e5ff !important;
+        box-shadow: 0 0 18px rgba(255, 45, 149, 0.6) !important;
+      }
+      .answer-btn {
+        background: rgba(0, 229, 255, 0.07) !important;
+        border: 2px solid rgba(0, 229, 255, 0.55) !important;
+        color: #eceff1 !important;
+      }
+      .answer-btn:hover { box-shadow: 0 0 16px rgba(0, 229, 255, 0.5) !important; }
+      .answer-btn.correct { background: rgba(105, 240, 174, 0.18) !important; border-color: #69f0ae !important; box-shadow: 0 0 18px rgba(105, 240, 174, 0.5) !important; }
+      .answer-btn.wrong { background: rgba(255, 82, 82, 0.18) !important; border-color: #ff5252 !important; box-shadow: 0 0 18px rgba(255, 82, 82, 0.5) !important; }
+      .mode-card { border: 2px solid rgba(0, 229, 255, 0.5) !important; background: rgba(0, 229, 255, 0.05) !important; }
+      .mode-card.active { border-color: #ff2d95 !important; box-shadow: 0 0 18px rgba(255, 45, 149, 0.5) !important; }
+      .scene-frame { border: 2px solid #ff2d95 !important; box-shadow: 0 0 22px rgba(255, 45, 149, 0.45) !important; }
+      .score-pill { border: 2px solid #ffd54f !important; box-shadow: 0 0 14px rgba(255, 213, 79, 0.5) !important; }
+      .feedback-box { border: 2px solid #00e5ff !important; }
+      .feedback-box.ok { box-shadow: 0 0 22px rgba(105, 240, 174, 0.35) !important; }
+      .feedback-box.fail { box-shadow: 0 0 22px rgba(255, 82, 82, 0.35) !important; }
+      .rank-badge {
+        background: linear-gradient(135deg, #ff2d95, #7c4dff) !important;
+        border: 2px solid #00e5ff !important;
+        box-shadow: 0 0 20px rgba(124, 77, 255, 0.6) !important;
+      }
+      .timer-bar-bg { border: 2px solid rgba(0, 229, 255, 0.5) !important; }
+      .timer-bar-fill { background: linear-gradient(90deg, #00e5ff, #ff2d95) !important; }
+      .clue-chip { border: 2px solid rgba(0, 229, 255, 0.4) !important; }
+      .bonus-field { border: 2px solid #ff2d95 !important; box-shadow: 0 0 22px rgba(255, 45, 149, 0.4) !important; background: linear-gradient(180deg, #12061f 0%, #3d1054 70%, #7a1e63 100%) !important; }
+      .dossier-dot { border: 2px solid #0a0312 !important; }
+      .result-score-big {
+        background: linear-gradient(135deg, #00e5ff, #ff2d95, #ffd54f);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent !important;
+      }
+      .easter-toast {
+        position: fixed;
+        left: 50%;
+        bottom: 26px;
+        transform: translateX(-50%) rotate(-2deg);
+        background: #12061f;
+        color: #00e5ff;
+        border: 2px solid #ff2d95;
+        border-radius: 14px;
+        box-shadow: 0 0 22px rgba(255, 45, 149, 0.6);
+        padding: 12px 20px;
+        font-weight: 900;
+        z-index: 999;
+        max-width: 90vw;
+        text-align: center;
+        animation: toastIn 0.35s ease-out;
+      }
+      @keyframes toastIn {
+        from { transform: translate(-50%, 30px) rotate(-5deg); opacity: 0; }
+        to { transform: translate(-50%, 0) rotate(-2deg); opacity: 1; }
+      }
+    </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+  <div class="garland-wire"></div>
+  <div class="garland-bar" id="garland-bar"></div>
+
+  <div class="app-shell">
+    <header class="hud">
+      <div class="brand">
+        <div class="brand-logo">CRM-group</div>
+        <div class="brand-sub">Ограбление года: пропавшие подарки</div>
+      </div>
+
+      <div class="hud-controls">
+        <div class="dossier-pills" id="dossier-pills" title="Собранные улики">
+          <span class="dossier-dot"></span>
+          <span class="dossier-dot"></span>
+          <span class="dossier-dot"></span>
+          <span class="dossier-dot"></span>
+          <span class="dossier-dot"></span>
+        </div>
+        <div class="score-pill" id="score-pill">
+          <span>★</span>
+          <span id="score-value">0</span>
+        </div>
+        <button class="mute-btn" id="mute-btn" type="button">🔊 Музыка</button>
+      </div>
+    </header>
+
+    <main id="game-root"></main>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================
+      // 1. УТИЛИТЫ И КОДИРОВАНИЕ SVG В BASE64
+      // =========================================================
+      function svgToBase64(svg) {
+        const bytes = new TextEncoder().encode(svg.trim());
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) {
+          bin += String.fromCharCode(bytes[i]);
+        }
+        return 'data:image/svg+xml;base64,' + btoa(bin);
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Общий фон и гирлянды для иллюстраций
+      const commonGarland = `
+        <path d="M0,18 Q160,55 320,18 T640,18 T800,32" fill="none" stroke="#1e355e" stroke-width="4"/>
+        <circle cx="70" cy="34" r="7" fill="#ff5252"/><circle cx="150" cy="38" r="7" fill="#ffd54f"/>
+        <circle cx="240" cy="32" r="7" fill="#4fc3f7"/><circle cx="330" cy="20" r="7" fill="#66bb6a"/>
+        <circle cx="420" cy="38" r="7" fill="#ff5252"/><circle cx="510" cy="36" r="7" fill="#ffd54f"/>
+        <circle cx="600" cy="24" r="7" fill="#4fc3f7"/><circle cx="700" cy="35" r="7" fill="#ff5252"/>
+        <circle cx="765" cy="32" r="7" fill="#ffd54f"/>
+      `;
+
+      // =========================================================
+      // 2. ВСЕ 11 ИЛЛЮСТРАЦИЙ (SVG -> BASE64)
+      // =========================================================
+      const IMAGES = {
+        // Заставка старта: новогодний офис, пустое место под ёлкой, следы уходят к окну
+        startScene: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+            <defs>
+              <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0b1833"/>
+                <stop offset="100%" stop-color="#172c56"/>
+              </linearGradient>
+              <radialGradient id="glow" cx="30%" cy="55%" r="45%">
+                <stop offset="0%" stop-color="#f6c445" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#f6c445" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="800" height="450" fill="url(#bg)"/>
+            <rect width="800" height="450" fill="url(#glow)"/>
+            <!-- Пол -->
+            <polygon points="0,330 800,330 800,450 0,450" fill="#1e2a4a"/>
+            <line x1="0" y1="330" x2="800" y2="330" stroke="#364c80" stroke-width="3"/>
+            <!-- Открытое окно со снегом -->
+            <rect x="520" y="65" width="210" height="215" rx="8" fill="#071126" stroke="#c89d4c" stroke-width="8"/>
+            <rect x="530" y="75" width="90" height="195" fill="#0d2149"/>
+            <!-- Распахнутая створка -->
+            <polygon points="625,75 745,50 745,295 625,270" fill="#1a3366" stroke="#c89d4c" stroke-width="5"/>
+            <!-- Снег и ночь за окном -->
+            <circle cx="565" cy="115" r="22" fill="#ffe082" opacity="0.9"/>
+            <circle cx="555" cy="175" r="3" fill="#fff"/><circle cx="595" cy="145" r="4" fill="#fff"/>
+            <circle cx="655" cy="120" r="3" fill="#fff"/><circle cx="680" cy="190" r="4" fill="#fff"/>
+            <path d="M525,275 Q600,260 725,275" fill="none" stroke="#e3f2fd" stroke-width="10" stroke-linecap="round"/>
+            <!-- Подоконник и снег -->
+            <rect x="505" y="275" width="240" height="16" rx="4" fill="#d9e4f5"/>
+            <!-- Новогодняя ёлка -->
+            <rect x="195" y="285" width="32" height="55" fill="#5d4037"/>
+            <polygon points="211,70 115,190 307,190" fill="#1b5e20"/>
+            <polygon points="211,130 95,255 327,255" fill="#2e7d32"/>
+            <polygon points="211,195 75,310 347,310" fill="#1b5e20"/>
+            <!-- Звезда и шары -->
+            <polygon points="211,36 219,56 240,56 223,69 229,89 211,77 193,89 199,69 182,56 203,56" fill="#ffd54f"/>
+            <circle cx="185" cy="165" r="9" fill="#e53935"/><circle cx="240" cy="175" r="9" fill="#ffd54f"/>
+            <circle cx="155" cy="235" r="10" fill="#4fc3f7"/><circle cx="260" cy="240" r="10" fill="#e53935"/>
+            <circle cx="135" cy="290" r="10" fill="#ffd54f"/><circle cx="215" cy="280" r="10" fill="#e53935"/>
+            <circle cx="285" cy="295" r="10" fill="#4fc3f7"/>
+            <!-- Пустое место под ёлкой (пунктирные контуры пропавших подарков!) -->
+            <ellipse cx="215" cy="355" rx="135" ry="28" fill="#0d1730" opacity="0.7"/>
+            <rect x="115" y="325" width="54" height="44" rx="4" fill="none" stroke="#ffd54f" stroke-width="2.5" stroke-dasharray="6,5"/>
+            <rect x="180" y="315" width="66" height="54" rx="4" fill="none" stroke="#ff5252" stroke-width="2.5" stroke-dasharray="6,5"/>
+            <rect x="260" y="330" width="50" height="40" rx="4" fill="none" stroke="#ffd54f" stroke-width="2.5" stroke-dasharray="6,5"/>
+            <text x="213" y="395" text-anchor="middle" fill="#ffd54f" font-family="sans-serif" font-size="16" font-weight="bold">ПОДАРКИ ПРОПАЛИ!</text>
+            <!-- Следы к окну -->
+            <g fill="#cfd8dc" opacity="0.9">
+              <ellipse cx="365" cy="365" rx="14" ry="7" transform="rotate(-12 365 365)"/>
+              <ellipse cx="425" cy="350" rx="14" ry="7" transform="rotate(-18 425 350)"/>
+              <ellipse cx="485" cy="336" rx="14" ry="7" transform="rotate(-22 485 336)"/>
+              <ellipse cx="550" cy="322" rx="14" ry="7" transform="rotate(-25 550 322)"/>
+              <ellipse cx="605" cy="304" rx="12" ry="6" transform="rotate(-28 605 304)"/>
+            </g>
+            <!-- Красные нитки по пути -->
+            <path d="M350,362 Q370,350 385,360" fill="none" stroke="#e53935" stroke-width="3"/>
+            <path d="M510,330 Q525,318 540,328" fill="none" stroke="#e53935" stroke-width="3"/>
+            ${commonGarland}
+          </svg>
+        `),
+
+        // Обложка режима 1: Рабочий
+        modeWork: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" fill="#102142"/>
+            <circle cx="160" cy="100" r="85" fill="#1b3463"/>
+            <rect x="85" y="70" width="150" height="92" rx="12" fill="#8d5524" stroke="#f6c445" stroke-width="4"/>
+            <path d="M130,70 L130,52 Q160,42 190,52 L190,70" fill="none" stroke="#f6c445" stroke-width="6"/>
+            <rect x="85" y="102" width="150" height="8" fill="#5d3614"/>
+            <rect x="148" y="96" width="24" height="20" rx="4" fill="#ffd54f"/>
+            <!-- Веточка остролиста -->
+            <ellipse cx="222" cy="70" rx="18" ry="8" fill="#2e7d32" transform="rotate(-25 222 70)"/>
+            <ellipse cx="236" cy="82" rx="18" ry="8" fill="#388e3c" transform="rotate(20 236 82)"/>
+            <circle cx="222" cy="78" r="5" fill="#e53935"/><circle cx="230" cy="74" r="5" fill="#e53935"/>
+          </svg>
+        `),
+
+        // Обложка режима 2: Неформальный
+        modeCasual: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" fill="#152447"/>
+            <circle cx="160" cy="100" r="85" fill="#233769"/>
+            <!-- Тарелка с оливье и мандарин -->
+            <ellipse cx="145" cy="138" rx="70" ry="26" fill="#eceff1" stroke="#f6c445" stroke-width="3"/>
+            <ellipse cx="145" cy="134" rx="54" ry="18" fill="#c5e1a5"/>
+            <circle cx="130" cy="132" r="5" fill="#ff7043"/><circle cx="155" cy="136" r="5" fill="#66bb6a"/>
+            <circle cx="168" cy="129" r="5" fill="#ffd54f"/>
+            <!-- Мандарин -->
+            <circle cx="225" cy="135" r="24" fill="#fb8c00"/>
+            <ellipse cx="225" cy="111" rx="8" ry="4" fill="#2e7d32"/>
+            <!-- Шапка Деда Мороза -->
+            <polygon points="85,95 160,35 190,95" fill="#d32f2f"/>
+            <rect x="80" y="90" width="115" height="16" rx="8" fill="#fff"/>
+            <circle cx="162" cy="35" r="12" fill="#fff"/>
+          </svg>
+        `),
+
+        // Обложка режима 3: 18+
+        mode18: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+            <rect width="320" height="200" fill="#1d112b"/>
+            <circle cx="160" cy="100" r="85" fill="#3a1638"/>
+            <!-- Бокал глинтвейна -->
+            <path d="M110,60 L210,60 L160,125 Z" fill="#c62828" stroke="#ffd54f" stroke-width="4"/>
+            <line x1="160" y1="125" x2="160" y2="168" stroke="#ffd54f" stroke-width="5"/>
+            <ellipse cx="160" cy="170" rx="34" ry="8" fill="#ffd54f"/>
+            <!-- Апельсин и корица -->
+            <circle cx="195" cy="60" r="16" fill="#ff9800" stroke="#ffe0b2" stroke-width="3"/>
+            <rect x="135" y="42" width="8" height="36" rx="3" fill="#795548" transform="rotate(-20 135 42)"/>
+            <!-- Бейдж 18+ -->
+            <circle cx="235" cy="52" r="24" fill="#e53935" stroke="#ffd54f" stroke-width="3"/>
+            <text x="235" y="59" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="18" font-weight="900">18+</text>
+          </svg>
+        `),
+
+        // Локация 1: Отдел продаж
+        loc1: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <rect width="800" height="420" fill="#101f3d"/>
+            ${commonGarland}
+            <!-- Стол менеджера -->
+            <polygon points="40,245 760,245 795,420 5,420" fill="#6d4c3d" stroke="#8d6e63" stroke-width="4"/>
+            <!-- Монитор с открытой сделкой -->
+            <rect x="275" y="75" width="250" height="155" rx="10" fill="#1c273b" stroke="#90a4ae" stroke-width="6"/>
+            <rect x="288" y="88" width="224" height="128" fill="#0e1c36"/>
+            <rect x="380" y="230" width="40" height="30" fill="#546e7a"/>
+            <ellipse cx="400" cy="260" rx="55" ry="10" fill="#455a64"/>
+            <text x="302" y="114" fill="#ffd54f" font-family="sans-serif" font-size="14" font-weight="bold">CRM: СДЕЛКА #2026</text>
+            <rect x="302" y="126" width="196" height="18" rx="4" fill="#2e7d32"/>
+            <text x="310" y="139" fill="#fff" font-family="sans-serif" font-size="11" font-weight="bold">Этап: ПОДПИСАНИЕ ДОГОВОРА</text>
+            <rect x="302" y="154" width="140" height="12" rx="3" fill="#37474f"/>
+            <rect x="302" y="174" width="175" height="12" rx="3" fill="#37474f"/>
+            <!-- Разорванный договор -->
+            <polygon points="105,280 215,275 205,345 170,335 155,355 120,342" fill="#f5f5f5"/>
+            <polygon points="225,290 295,295 280,370 212,355 230,330" fill="#eeeeee"/>
+            <line x1="125" y1="298" x2="188" y2="295" stroke="#90a4ae" stroke-width="3"/>
+            <line x1="125" y1="312" x2="178" y2="309" stroke="#90a4ae" stroke-width="3"/>
+            <circle cx="255" cy="342" r="11" fill="#d32f2f" opacity="0.85"/>
+            <!-- Разлитое какао -->
+            <ellipse cx="595" cy="335" rx="75" ry="26" fill="#4e342e"/>
+            <ellipse cx="615" cy="342" rx="38" ry="14" fill="#3e2723"/>
+            <rect x="640" y="285" width="48" height="36" rx="8" fill="#e53935" transform="rotate(68 664 303)"/>
+            <!-- Красные нитки от шапки Скряги -->
+            <path d="M430,315 Q460,295 485,320 T535,310" fill="none" stroke="#ff1744" stroke-width="4" stroke-linecap="round"/>
+            <path d="M445,335 Q475,348 505,328" fill="none" stroke="#ff1744" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="472" cy="322" r="4" fill="#ff1744"/>
+          </svg>
+        `),
+
+        // Локация 2: Дизайн и вёрстка
+        loc2: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <rect width="800" height="420" fill="#131b3a"/>
+            ${commonGarland}
+            <!-- Стол -->
+            <rect x="0" y="275" width="800" height="145" fill="#263256"/>
+            <!-- Монитор с макетом афиши -->
+            <rect x="220" y="65" width="360" height="205" rx="12" fill="#1e293b" stroke="#f6c445" stroke-width="5"/>
+            <rect x="236" y="81" width="328" height="173" fill="#0d1b38"/>
+            <text x="400" y="108" text-anchor="middle" fill="#ffd54f" font-family="sans-serif" font-size="17" font-weight="bold">АФИША КОРПОРАТИВА</text>
+            <!-- Борода Скряги в макете -->
+            <path d="M350,122 Q400,195 450,122 Q435,195 400,210 Q365,195 350,122 Z" fill="#111" stroke="#455a64" stroke-width="2"/>
+            <!-- Мишура поверх макета -->
+            <path d="M238,130 Q310,95 390,145 T560,120" fill="none" stroke="#ff5252" stroke-width="8" stroke-dasharray="6,6"/>
+            <path d="M238,210 Q320,175 410,225 T560,195" fill="none" stroke="#ffd54f" stroke-width="8" stroke-dasharray="5,6"/>
+            <path d="M250,90 Q350,160 545,235" fill="none" stroke="#4fc3f7" stroke-width="6" stroke-dasharray="4,5"/>
+            <!-- След от саней по эскизу -->
+            <rect x="90" y="295" width="210" height="100" rx="6" fill="#fffde7" transform="rotate(-6 195 345)"/>
+            <path d="M75,365 Q185,320 315,315" fill="none" stroke="#37474f" stroke-width="6"/>
+            <path d="M85,382 Q195,337 325,332" fill="none" stroke="#37474f" stroke-width="6"/>
+            <!-- Разлитая палитра -->
+            <ellipse cx="620" cy="340" rx="85" ry="38" fill="#d7ccc8"/>
+            <circle cx="585" cy="328" r="14" fill="#e53935"/>
+            <circle cx="625" cy="322" r="14" fill="#ffd54f"/>
+            <circle cx="665" cy="336" r="14" fill="#1e88e5"/>
+            <ellipse cx="640" cy="368" rx="45" ry="14" fill="#e53935" opacity="0.85"/>
+            <!-- Мишура на столе -->
+            <path d="M350,350 Q420,315 510,365" fill="none" stroke="#66bb6a" stroke-width="10" stroke-dasharray="6,5"/>
+          </svg>
+        `),
+
+        // Локация 3: Аналитика
+        loc3: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <rect width="800" height="420" fill="#0f1d3a"/>
+            ${commonGarland}
+            <!-- Доска с графиками -->
+            <rect x="130" y="55" width="540" height="205" rx="8" fill="#f8fafc" stroke="#90a4ae" stroke-width="8"/>
+            <line x1="175" y1="225" x2="625" y2="225" stroke="#64748b" stroke-width="3"/>
+            <line x1="175" y1="85" x2="175" y2="225" stroke="#64748b" stroke-width="3"/>
+            <polyline points="185,205 260,185 335,195 415,155 490,165 585,82" fill="none" stroke="#1e88e5" stroke-width="5"/>
+            <polyline points="185,215 275,200 365,175 450,140 595,70" fill="none" stroke="#e53935" stroke-width="5" stroke-dasharray="8,5"/>
+            <text x="530" y="112" fill="#e53935" font-family="sans-serif" font-size="22" font-weight="900">+1000%!</text>
+            <!-- Стол с отчётом -->
+            <rect x="0" y="275" width="800" height="145" fill="#2c3e66"/>
+            <polygon points="210,295 570,295 605,405 175,405" fill="#ffffff"/>
+            <line x1="230" y1="325" x2="550" y2="325" stroke="#cbd5e1" stroke-width="3"/>
+            <line x1="220" y1="352" x2="560" y2="352" stroke="#cbd5e1" stroke-width="3"/>
+            <line x1="210" y1="378" x2="570" y2="378" stroke="#cbd5e1" stroke-width="3"/>
+            <line x1="330" y1="305" x2="315" y2="395" stroke="#cbd5e1" stroke-width="3"/>
+            <line x1="450" y1="305" x2="465" y2="395" stroke="#cbd5e1" stroke-width="3"/>
+            <!-- Опрокинутая кружка глинтвейна -->
+            <ellipse cx="485" cy="355" rx="68" ry="26" fill="#880e4f" opacity="0.85"/>
+            <rect x="530" y="305" width="50" height="38" rx="8" fill="#ffd54f" transform="rotate(75 555 324)"/>
+            <!-- Следы лап по таблице -->
+            <g stroke="#111" stroke-width="3" fill="none" stroke-linecap="round">
+              <path d="M260,365 L275,350 M260,365 L280,365 M260,365 L272,380"/>
+              <path d="M335,340 L350,325 M335,340 L355,340 M335,340 L347,355"/>
+              <path d="M405,318 L420,303 M405,318 L425,318 M405,318 L417,333"/>
+            </g>
+          </svg>
+        `),
+
+        // Локация 4: Клиентский сервис
+        loc4: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <rect width="800" height="420" fill="#101d3b"/>
+            ${commonGarland}
+            <!-- Стол -->
+            <rect x="0" y="275" width="800" height="145" fill="#314169"/>
+            <!-- Монитор с окном чата -->
+            <rect x="200" y="65" width="400" height="195" rx="12" fill="#1b263b" stroke="#64b5f6" stroke-width="5"/>
+            <rect x="214" y="79" width="372" height="167" fill="#0d1930"/>
+            <rect x="232" y="96" width="245" height="44" rx="12" fill="#e53935"/>
+            <text x="248" y="123" fill="#fff" font-family="sans-serif" font-size="18" font-weight="bold">где мои подарки?</text>
+            <rect x="330" y="156" width="235" height="40" rx="12" fill="#2e7d32"/>
+            <text x="348" y="181" fill="#fff" font-family="sans-serif" font-size="14" font-weight="bold">Скряга в чате печатает...</text>
+            <!-- Клавиатура со снегом -->
+            <polygon points="240,300 540,300 565,365 215,365" fill="#263238" stroke="#546e7a" stroke-width="3"/>
+            <ellipse cx="330" cy="328" rx="60" ry="18" fill="#e3f2fd"/>
+            <ellipse cx="445" cy="340" rx="52" ry="15" fill="#ffffff"/>
+            <circle cx="275" cy="345" r="8" fill="#e3f2fd"/>
+            <!-- Гарнитура на столе -->
+            <path d="M90,340 A50,50 0 0,1 180,340" fill="none" stroke="#ffd54f" stroke-width="8"/>
+            <rect x="78" y="330" width="22" height="36" rx="8" fill="#d32f2f"/>
+            <rect x="170" y="330" width="22" height="36" rx="8" fill="#d32f2f"/>
+            <!-- Перо Скряги -->
+            <path d="M605,365 Q655,310 715,295 Q690,345 620,372 Z" fill="#1c2541" stroke="#90caf9" stroke-width="2"/>
+            <line x1="595" y1="376" x2="705" y2="305" stroke="#cfd8dc" stroke-width="3"/>
+          </svg>
+        `),
+
+        // Локация 5: Руководство
+        loc5: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <rect width="800" height="420" fill="#121c38"/>
+            ${commonGarland}
+            <!-- Окно со следами саней -->
+            <rect x="540" y="65" width="200" height="185" rx="6" fill="#081329" stroke="#b08d57" stroke-width="7"/>
+            <path d="M555,220 Q625,195 725,215" fill="none" stroke="#e3f2fd" stroke-width="10"/>
+            <path d="M575,205 L705,190 M580,220 L710,205" stroke="#546e7a" stroke-width="4"/>
+            <!-- Открытый пустой сейф -->
+            <rect x="85" y="105" width="185" height="185" rx="10" fill="#37474f" stroke="#78909c" stroke-width="6"/>
+            <rect x="105" y="125" width="145" height="145" fill="#102027"/>
+            <!-- Дверь сейфа открыта -->
+            <polygon points="270,105 345,82 345,312 270,290" fill="#455a64" stroke="#90a4ae" stroke-width="5"/>
+            <circle cx="315" cy="195" r="16" fill="#ffd54f"/>
+            <!-- Одинокий бантик внутри сейфа -->
+            <circle cx="177" cy="242" r="9" fill="#e53935"/>
+            <polygon points="177,242 150,226 155,254" fill="#ff5252"/>
+            <polygon points="177,242 204,226 199,254" fill="#ff5252"/>
+            <!-- Стол руководителя и записка -->
+            <rect x="0" y="300" width="800" height="120" fill="#4e342e"/>
+            <polygon points="395,318 545,312 565,388 380,395" fill="#fff8e1"/>
+            <line x1="410" y1="338" x2="525" y2="334" stroke="#5d4037" stroke-width="3"/>
+            <line x1="410" y1="354" x2="530" y2="350" stroke="#5d4037" stroke-width="3"/>
+            <text x="412" y="376" fill="#d32f2f" font-family="sans-serif" font-size="14" font-weight="bold">- Скряга</text>
+          </svg>
+        `),
+
+        // Локация 6: Вёрстка
+        loc6: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <rect width="800" height="420" fill="#0e1c3c"/>
+            ${commonGarland}
+            <!-- Стол -->
+            <rect x="0" y="275" width="800" height="145" fill="#233057"/>
+            <!-- Монитор с кодом письма -->
+            <rect x="180" y="55" width="440" height="210" rx="12" fill="#1b263b" stroke="#f6c445" stroke-width="5"/>
+            <rect x="194" y="69" width="412" height="182" fill="#0a1628"/>
+            <text x="210" y="92" fill="#ffd54f" font-family="monospace" font-size="13">letter.html</text>
+            <rect x="210" y="102" width="180" height="10" rx="3" fill="#2e7d32"/>
+            <rect x="210" y="120" width="240" height="10" rx="3" fill="#1565c0"/>
+            <rect x="210" y="138" width="150" height="10" rx="3" fill="#1565c0"/>
+            <rect x="210" y="156" width="210" height="10" rx="3" fill="#7b1fa2"/>
+            <!-- Съехавшая строка на 1 пиксель -->
+            <rect x="226" y="174" width="230" height="10" rx="3" fill="#c62828"/>
+            <text x="470" y="183" fill="#ff8a80" font-family="monospace" font-size="12">-1px!</text>
+            <rect x="210" y="192" width="170" height="10" rx="3" fill="#2e7d32"/>
+            <rect x="210" y="210" width="250" height="10" rx="3" fill="#1565c0"/>
+            <!-- Таблица, у которой всё съехало -->
+            <g transform="translate(540,320) rotate(-7)">
+              <rect x="0" y="0" width="200" height="90" fill="#fff" stroke="#90a4ae" stroke-width="3"/>
+              <rect x="8" y="8" width="86" height="34" fill="#bbdefb"/>
+              <rect x="100" y="12" width="90" height="34" fill="#ffcdd2" transform="rotate(4 145 29)"/>
+              <rect x="12" y="50" width="90" height="32" fill="#c8e6c9" transform="rotate(-3 57 66)"/>
+              <rect x="106" y="48" width="86" height="34" fill="#ffe082"/>
+            </g>
+            <!-- Линейка и пиксель -->
+            <rect x="90" y="330" width="200" height="24" rx="4" fill="#ffd54f"/>
+            <line x1="110" y1="330" x2="110" y2="348" stroke="#5d4037" stroke-width="2"/>
+            <line x1="140" y1="330" x2="140" y2="348" stroke="#5d4037" stroke-width="2"/>
+            <line x1="170" y1="330" x2="170" y2="348" stroke="#5d4037" stroke-width="2"/>
+            <line x1="200" y1="330" x2="200" y2="348" stroke="#5d4037" stroke-width="2"/>
+            <rect x="258" y="352" width="14" height="14" fill="#4fc3f7" stroke="#01579b" stroke-width="2"/>
+            <!-- Перо Скряги у клавиатуры -->
+            <path d="M640,395 Q680,340 730,330 Q705,375 655,400 Z" fill="#1c2541" stroke="#90caf9" stroke-width="2"/>
+          </svg>
+        `),
+
+        // Локация 7: Маркетинг
+        loc7: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <rect width="800" height="420" fill="#121e40"/>
+            ${commonGarland}
+            <!-- Стол -->
+            <rect x="0" y="285" width="800" height="135" fill="#2a3a68"/>
+            <!-- Контент-план на стене -->
+            <rect x="120" y="55" width="330" height="200" rx="8" fill="#fdf6e3" stroke="#c89d4c" stroke-width="5"/>
+            <text x="140" y="82" fill="#5d4037" font-family="sans-serif" font-size="15" font-weight="bold">КОНТЕНТ-ПЛАН: ДЕКАБРЬ</text>
+            <line x1="135" y1="92" x2="435" y2="92" stroke="#c89d4c" stroke-width="2"/>
+            <rect x="140" y="102" width="88" height="34" rx="4" fill="#c8e6c9"/>
+            <text x="148" y="124" fill="#2e5b34" font-family="sans-serif" font-size="11">рассылка</text>
+            <rect x="236" y="102" width="88" height="34" rx="4" fill="#bbdefb"/>
+            <text x="244" y="124" fill="#1a3b6e" font-family="sans-serif" font-size="11">пост VK</text>
+            <rect x="332" y="102" width="88" height="34" rx="4" fill="#ffcdd2"/>
+            <text x="340" y="124" fill="#8e2424" font-family="sans-serif" font-size="11" font-weight="bold">СКРЯГА!</text>
+            <rect x="140" y="144" width="88" height="34" rx="4" fill="#ffe082"/>
+            <text x="148" y="166" fill="#6d5300" font-family="sans-serif" font-size="11">промо</text>
+            <rect x="236" y="144" width="88" height="34" rx="4" fill="#ffcdd2"/>
+            <text x="244" y="166" fill="#8e2424" font-family="sans-serif" font-size="11" font-weight="bold">СКРЯГА!</text>
+            <rect x="332" y="144" width="88" height="34" rx="4" fill="#ffcdd2"/>
+            <text x="340" y="166" fill="#8e2424" font-family="sans-serif" font-size="11" font-weight="bold">СКРЯГА!</text>
+            <rect x="140" y="186" width="88" height="34" rx="4" fill="#e1bee7"/>
+            <text x="148" y="208" fill="#5e2b6e" font-family="sans-serif" font-size="11">сторис</text>
+            <rect x="236" y="186" width="88" height="34" rx="4" fill="#ffcdd2"/>
+            <text x="244" y="208" fill="#8e2424" font-family="sans-serif" font-size="11" font-weight="bold">СКРЯГА!</text>
+            <rect x="332" y="186" width="88" height="34" rx="4" fill="#c8e6c9"/>
+            <text x="340" y="208" fill="#2e5b34" font-family="sans-serif" font-size="11">рассылка</text>
+            <!-- Мегафон -->
+            <polygon points="500,120 585,85 585,195 500,160" fill="#e53935" stroke="#ffd54f" stroke-width="4"/>
+            <rect x="470" y="118" width="34" height="46" rx="8" fill="#b71c1c"/>
+            <path d="M605,100 Q645,140 605,180" fill="none" stroke="#ffd54f" stroke-width="4"/>
+            <!-- Стопка конвертов -->
+            <rect x="480" y="300" width="180" height="30" rx="4" fill="#fff" stroke="#90a4ae" stroke-width="2" transform="rotate(-3 570 315)"/>
+            <rect x="490" y="322" width="180" height="30" rx="4" fill="#ffecb3" stroke="#c89d4c" stroke-width="2" transform="rotate(2 580 337)"/>
+            <rect x="478" y="344" width="180" height="30" rx="4" fill="#fff" stroke="#90a4ae" stroke-width="2" transform="rotate(-1 568 359)"/>
+            <text x="500" y="365" fill="#c62828" font-family="sans-serif" font-size="14" font-weight="bold">промокод: СКРЯГА2026</text>
+            <!-- Разлитый глинтвейн -->
+            <ellipse cx="180" cy="355" rx="70" ry="22" fill="#880e4f" opacity="0.85"/>
+          </svg>
+        `),
+
+        // Локация 8: HR
+        loc8: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <rect width="800" height="420" fill="#101c3e"/>
+            ${commonGarland}
+            <!-- Стол -->
+            <rect x="0" y="285" width="800" height="135" fill="#26325c"/>
+            <!-- Стопка резюме -->
+            <rect x="90" y="300" width="190" height="26" rx="3" fill="#eceff1" transform="rotate(-4 185 313)"/>
+            <rect x="100" y="322" width="190" height="26" rx="3" fill="#fff" transform="rotate(3 195 335)"/>
+            <rect x="88" y="344" width="190" height="26" rx="3" fill="#eceff1" transform="rotate(-2 183 357)"/>
+            <!-- Резюме оленя сверху -->
+            <rect x="110" y="255" width="200" height="60" rx="4" fill="#fffde7" stroke="#c89d4c" stroke-width="3" transform="rotate(-5 210 285)"/>
+            <text x="130" y="280" fill="#37474f" font-family="sans-serif" font-size="13" font-weight="bold" transform="rotate(-5 210 285)">Олень Рудольф</text>
+            <text x="130" y="298" fill="#607d8b" font-family="sans-serif" font-size="11" transform="rotate(-5 210 285)">опыт: везу подарки</text>
+            <!-- Рога оленя за резюме -->
+            <path d="M150,250 Q135,225 145,205 M150,250 Q160,222 175,210" fill="none" stroke="#8d6e63" stroke-width="6" stroke-linecap="round"/>
+            <!-- Доска вакансий -->
+            <rect x="400" y="60" width="330" height="185" rx="8" fill="#6d4c3d" stroke="#b08d57" stroke-width="6"/>
+            <rect x="420" y="80" width="130" height="70" rx="3" fill="#fff8e1" transform="rotate(-3 485 115)"/>
+            <text x="432" y="108" fill="#5d4037" font-family="sans-serif" font-size="12" font-weight="bold" transform="rotate(-3 485 115)">ВАКАНСИЯ</text>
+            <text x="432" y="126" fill="#5d4037" font-family="sans-serif" font-size="11" transform="rotate(-3 485 115)">маркетолог</text>
+            <rect x="575" y="85" width="130" height="70" rx="3" fill="#fff8e1" transform="rotate(4 640 120)"/>
+            <text x="587" y="113" fill="#c62828" font-family="sans-serif" font-size="12" font-weight="bold" transform="rotate(4 640 120)">СРОЧНО!</text>
+            <text x="587" y="131" fill="#5d4037" font-family="sans-serif" font-size="11" transform="rotate(4 640 120)">олень с пропуском</text>
+            <!-- Пропуск с фото Скряги -->
+            <rect x="455" y="170" width="150" height="55" rx="6" fill="#e3f2fd" stroke="#1e88e5" stroke-width="3" transform="rotate(-2 530 197)"/>
+            <circle cx="485" cy="197" r="16" fill="#141b29"/>
+            <polygon points="492,192 508,198 493,203" fill="#ffb300"/>
+            <text x="510" y="195" fill="#0d47a1" font-family="sans-serif" font-size="11" font-weight="bold" transform="rotate(-2 530 197)">ПРОПУСК</text>
+            <text x="510" y="211" fill="#c62828" font-family="sans-serif" font-size="11" transform="rotate(-2 530 197)">СКРЯГА</text>
+            <!-- Кружка HR -->
+            <rect x="660" y="315" width="55" height="60" rx="8" fill="#e53935"/>
+            <path d="M715,330 Q745,340 715,360" fill="none" stroke="#e53935" stroke-width="8"/>
+          </svg>
+        `),
+
+        // Локация 9: Авторы
+        loc9: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <rect width="800" height="420" fill="#0f1b3c"/>
+            ${commonGarland}
+            <!-- Стол -->
+            <rect x="0" y="285" width="800" height="135" fill="#2c2a55"/>
+            <!-- Монитор с черновиком письма -->
+            <rect x="170" y="55" width="420" height="205" rx="12" fill="#1b263b" stroke="#f6c445" stroke-width="5"/>
+            <rect x="184" y="69" width="392" height="177" fill="#101d38"/>
+            <text x="200" y="94" fill="#90a4ae" font-family="monospace" font-size="12">черновик_финал_ТОЧНО_финал2.doc</text>
+            <rect x="200" y="106" width="300" height="10" rx="3" fill="#cfd8dc"/>
+            <rect x="200" y="124" width="340" height="10" rx="3" fill="#cfd8dc"/>
+            <rect x="200" y="142" width="260" height="10" rx="3" fill="#ef9a9a"/>
+            <rect x="200" y="160" width="330" height="10" rx="3" fill="#cfd8dc"/>
+            <rect x="200" y="178" width="180" height="10" rx="3" fill="#cfd8dc"/>
+            <text x="200" y="212" fill="#ffd54f" font-family="sans-serif" font-size="17" font-weight="bold">«Спасибо за всё, увольняюсь!»</text>
+            <!-- Рукопись с пером -->
+            <rect x="620" y="290" width="160" height="105" rx="4" fill="#fff8e1" transform="rotate(5 700 342)"/>
+            <line x1="635" y1="315" x2="755" y2="322" stroke="#8d6e63" stroke-width="3"/>
+            <line x1="633" y1="338" x2="753" y2="345" stroke="#8d6e63" stroke-width="3"/>
+            <line x1="631" y1="361" x2="751" y2="368" stroke="#8d6e63" stroke-width="3"/>
+            <text x="640" y="385" fill="#c62828" font-family="sans-serif" font-size="12" font-weight="bold" transform="rotate(5 700 342)">колядки...</text>
+            <path d="M560,395 Q610,330 665,318 Q635,372 575,400 Z" fill="#1c2541" stroke="#90caf9" stroke-width="2"/>
+            <!-- Кружка и моток скотча -->
+            <circle cx="120" cy="355" r="26" fill="#eceff1" stroke="#90a4ae" stroke-width="3"/>
+            <circle cx="120" cy="355" r="12" fill="#cfd8dc"/>
+            <rect x="330" y="330" width="60" height="52" rx="8" fill="#4fc3f7"/>
+          </svg>
+        `),
+
+        // Финал: арт Скряги
+        grachReveal: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#12061f"/>
+                <stop offset="55%" stop-color="#3d1054"/>
+                <stop offset="100%" stop-color="#7a1e63"/>
+              </linearGradient>
+              <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffd54f"/>
+                <stop offset="45%" stop-color="#ff6d00"/>
+                <stop offset="100%" stop-color="#ff2d95"/>
+              </linearGradient>
+            </defs>
+            <rect width="800" height="420" fill="url(#sky)"/>
+            <!-- Неоновое солнце с полосами -->
+            <circle cx="400" cy="215" r="150" fill="url(#sunset)" opacity="0.95"/>
+            <g fill="#12061f">
+              <rect x="240" y="215" width="320" height="8"/>
+              <rect x="240" y="238" width="320" height="12"/>
+              <rect x="240" y="265" width="320" height="16"/>
+              <rect x="240" y="296" width="320" height="20"/>
+            </g>
+            <!-- Сетка горизонта -->
+            <g stroke="#ff2d95" stroke-width="1.5" opacity="0.5">
+              <line x1="0" y1="330" x2="800" y2="330"/>
+              <line x1="0" y1="355" x2="800" y2="355"/>
+              <line x1="0" y1="385" x2="800" y2="385"/>
+              <line x1="120" y1="330" x2="40" y2="420"/>
+              <line x1="280" y1="330" x2="240" y2="420"/>
+              <line x1="400" y1="330" x2="400" y2="420"/>
+              <line x1="520" y1="330" x2="560" y2="420"/>
+              <line x1="680" y1="330" x2="760" y2="420"/>
+            </g>
+            <!-- Пальмы -->
+            <g fill="#0a0312">
+              <path d="M85,330 Q80,240 95,205 Q90,245 100,330 Z"/>
+              <path d="M95,205 Q60,180 35,195 Q65,170 98,198 Q130,165 160,180 Q135,190 103,205 Q140,205 155,225 Q120,212 97,210 Z"/>
+              <path d="M710,330 Q715,250 702,220 Q708,255 698,330 Z"/>
+              <path d="M702,220 Q735,198 760,212 Q732,190 700,214 Q672,185 645,198 Q668,208 699,218 Q665,222 650,240 Q685,226 704,224 Z"/>
+            </g>
+            <!-- Мешок с подарками -->
+            <path d="M560,240 Q660,212 712,298 Q732,388 632,402 Q532,397 560,240 Z" fill="#8d1b1e" stroke="#ffb300" stroke-width="4"/>
+            <rect x="582" y="265" width="52" height="45" fill="#ffd54f" stroke="#0a0312" stroke-width="3" transform="rotate(-12 608 287)"/>
+            <rect x="633" y="232" width="50" height="50" fill="#4fc3f7" stroke="#0a0312" stroke-width="3" transform="rotate(14 658 257)"/>
+            <!-- Скряга: сердитый Дед Мороз в неоне -->
+            <circle cx="295" cy="210" r="82" fill="#f2c29b" stroke="#ff2d95" stroke-width="5"/>
+            <path d="M220,230 Q295,360 372,232 Q348,318 295,335 Q242,318 220,230 Z" fill="#f5f5f5" stroke="#4fc3f7" stroke-width="4"/>
+            <!-- Крутые очки -->
+            <rect x="238" y="182" width="52" height="26" rx="10" fill="#0a0312" stroke="#00e5ff" stroke-width="3"/>
+            <rect x="300" y="182" width="52" height="26" rx="10" fill="#0a0312" stroke="#00e5ff" stroke-width="3"/>
+            <line x1="290" y1="193" x2="300" y2="193" stroke="#00e5ff" stroke-width="3"/>
+            <!-- Сердитый рот -->
+            <path d="M268,262 Q295,250 322,262" fill="none" stroke="#0a0312" stroke-width="6" stroke-linecap="round"/>
+            <!-- Шапка -->
+            <path d="M210,175 Q295,68 380,168 Z" fill="#e53935" stroke="#ff2d95" stroke-width="5" stroke-linejoin="round"/>
+            <rect x="204" y="156" width="184" height="30" rx="15" fill="#fff" stroke="#0a0312" stroke-width="4"/>
+            <circle cx="295" cy="76" r="17" fill="#fff" stroke="#0a0312" stroke-width="4"/>
+            <!-- Золотая цепь (гангстер) -->
+            <path d="M245,318 Q295,345 345,318" fill="none" stroke="#ffb300" stroke-width="7" stroke-dasharray="10,4"/>
+            <text x="140" y="120" fill="#00e5ff" font-family="sans-serif" font-size="26" font-weight="900" transform="rotate(-6 140 120)">ВОР — СКРЯГА</text>
+            <text x="148" y="150" fill="#ff2d95" font-family="sans-serif" font-size="15" font-weight="900" transform="rotate(-6 148 150)">АНТИ-ДЕД МОРОЗ</text>
+          </svg>
+        `),
+
+        // Экран результата: поздравление
+        resultCongrats: svgToBase64(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380">
+            <rect width="800" height="380" fill="#0d1b3a"/>
+            ${commonGarland}
+            <!-- Салют -->
+            <g stroke="#ffd54f" stroke-width="3" stroke-linecap="round">
+              <line x1="150" y1="95" x2="150" y2="60"/><line x1="150" y1="95" x2="180" y2="75"/>
+              <line x1="150" y1="95" x2="180" y2="115"/><line x1="150" y1="95" x2="120" y2="75"/>
+              <line x1="150" y1="95" x2="120" y2="115"/>
+            </g>
+            <g stroke="#ff5252" stroke-width="3" stroke-linecap="round">
+              <line x1="650" y1="95" x2="650" y2="60"/><line x1="650" y1="95" x2="680" y2="75"/>
+              <line x1="650" y1="95" x2="680" y2="115"/><line x1="650" y1="95" x2="620" y2="75"/>
+              <line x1="650" y1="95" x2="620" y2="115"/>
+            </g>
+            <!-- Нарядная ёлка -->
+            <polygon points="400,52 305,165 495,165" fill="#1b5e20"/>
+            <polygon points="400,110 275,235 525,235" fill="#2e7d32"/>
+            <polygon points="400,175 245,305 555,305" fill="#1b5e20"/>
+            <polygon points="400,26 408,46 428,46 412,58 418,78 400,66 382,78 388,58 372,46 392,46" fill="#ffd54f"/>
+            <circle cx="375" cy="145" r="8" fill="#ff5252"/><circle cx="430" cy="155" r="8" fill="#ffd54f"/>
+            <circle cx="340" cy="215" r="9" fill="#4fc3f7"/><circle cx="455" cy="220" r="9" fill="#ff5252"/>
+            <circle cx="310" cy="285" r="10" fill="#ffd54f"/><circle cx="410" cy="275" r="10" fill="#ff5252"/>
+            <circle cx="490" cy="285" r="10" fill="#4fc3f7"/>
+            <!-- Возвращённые подарки под ёлкой! -->
+            <rect x="275" y="295" width="75" height="60" rx="6" fill="#e53935" stroke="#ffd54f" stroke-width="3"/>
+            <rect x="307" y="295" width="12" height="60" fill="#ffd54f"/>
+            <rect x="365" y="280" width="82" height="75" rx="6" fill="#ffd54f" stroke="#fff" stroke-width="3"/>
+            <rect x="400" y="280" width="12" height="75" fill="#e53935"/>
+            <rect x="462" y="298" width="68" height="57" rx="6" fill="#1e88e5" stroke="#ffd54f" stroke-width="3"/>
+            <rect x="490" y="298" width="12" height="57" fill="#ffd54f"/>
+          </svg>
+        `)
+      };
+
+      // =========================================================
+      // 3. ДАННЫЕ ИГРЫ И СЦЕНАРИИ ПО РЕЖИМАМ
+      // =========================================================
+      const MODES = [
+        {
+          id: 'work',
+          title: 'Рабочий',
+          desc: 'Аккуратный корпоративный юмор, жизнь агентства и будни отделов.',
+          cover: IMAGES.modeWork
+        },
+        {
+          id: 'casual',
+          title: 'Неформальный',
+          desc: 'Мемы, оливье, мандарины, Дед Мороз и тайный Санта.',
+          cover: IMAGES.modeCasual
+        },
+        {
+          id: '18plus',
+          title: '18+',
+          desc: 'Дерзко, для своих — без политики и лишней цензуры.',
+          cover: IMAGES.mode18
+        }
+      ];
+
+      const LOCATIONS = [
+        {
+          id: 1,
+          name: 'Отдел продаж',
+          image: IMAGES.loc1,
+          clueTitle: 'Красные нитки и договор',
+          modes: {
+            work: {
+              question: 'Кто забирал мешок с подарками?',
+              correct: 'Геша Козлевич, он же Скряга',
+              wrong: [
+                'Обычный заказчик',
+                'Сантехник из ЖЭКа'
+              ],
+              winMsg: 'Верно! «Шлюпка-то моя!» — и мешок заодно.',
+              loseMsg: 'Мимо! Обычный заказчик не носит красную шапку.'
+            },
+            casual: {
+              question: 'Что кричали в трубку?',
+              correct: '«Какая гадость эта ваша заливная рыба!»',
+              wrong: [
+                '«Огурцов нам завезли!»',
+                '«Я в бане, не мешайте»'
+              ],
+              winMsg: 'Именно! Клиент разбирался в оливье лучше всех.',
+              loseMsg: 'Неа! Огурцы это уже другой фильм, а звонил точно не Дед Мороз.'
+            },
+            '18plus': {
+              question: 'Что тут произошло?',
+              correct: 'Менеджер пообещал лишнее, Скряга забрал всё',
+              wrong: [
+                'Клиент услышал цену и исчез',
+                'Подрались из-за бонуса'
+              ],
+              winMsg: 'Хлёстко и верно! Улика с красной шерстью в досье.',
+              loseMsg: 'Не угадали! Бонусную битву отменили, а вот Скряга не отменился.'
+            }
+          }
+        },
+        {
+          id: 2,
+          name: 'Дизайн',
+          image: IMAGES.loc2,
+          clueTitle: 'Борода в макете',
+          modes: {
+            work: {
+              question: 'Что не так с макетом?',
+              correct: 'Везде борода Скряги вместо логотипа',
+              wrong: [
+                'Заказчик сам всё переделал',
+                'Утвердили с первого раза'
+              ],
+              winMsg: 'Именно! Борода на каждом слайде, улика наша.',
+              loseMsg: 'С первого раза? Такого не бывает даже в сказке!'
+            },
+            casual: {
+              question: 'Где дизайнер встретил Новый год?',
+              correct: 'В бане в трёх кварталах, как Женя',
+              wrong: [
+                'За макетом, честно-честно',
+                'У родственников в Пятигорске'
+              ],
+              winMsg: 'Точно! Баня, самовар и Скряга заодно.',
+              loseMsg: 'За макетом? В Новый год? Кто ж поверит!'
+            },
+            '18plus': {
+              question: 'Кто навалил мишуры?',
+              correct: 'Скряга, его почерк: 47 слоёв',
+              wrong: [
+                'Дизайнер после глинтвейна',
+                'Клиент сказал «праздничнее»'
+              ],
+              winMsg: 'Да! 47 слоёв мишуры, не скрыться.',
+              loseMsg: 'Глинтвейн тоже был, но мишуру клеил кто-то постарше.'
+            }
+          }
+        },
+        {
+          id: 3,
+          name: 'Аналитика',
+          image: IMAGES.loc3,
+          clueTitle: 'Следы лап на отчёте',
+          modes: {
+            work: {
+              question: 'Что с графиками?',
+              correct: 'Скряга нарисовал всем плюс тысячу процентов',
+              wrong: [
+                'График вырос сам',
+                'Данные ушли в отпуск'
+              ],
+              winMsg: 'Верно! Слишком весёлый прогноз, это точно не наши цифры.',
+              loseMsg: 'Графики сами не растут, им нужен кто-то с лапами.'
+            },
+            casual: {
+              question: 'Почему график не верит цифрам?',
+              correct: 'Москва слезам не верит, и график тоже',
+              wrong: [
+                'Потому что Надежда не приходила',
+                'От страха перед Скрягаом'
+              ],
+              winMsg: 'Бинго! А следы лап на отчёте никто не отменял.',
+              loseMsg: 'Надежда тут ни при чём, а вот лапы при чём.'
+            },
+            '18plus': {
+              question: 'Что показал расчёт корпоратива?',
+              correct: 'Минус бюджет, плюс похмелье',
+              wrong: [
+                'ROI зашкалил от радости',
+                'Всё окупилось само, чудо'
+              ],
+              winMsg: 'Суровая правда! Лапы на отчёте всё подтверждают.',
+              loseMsg: 'Чудес не бывает, бывают лапы Скряги на бумаге.'
+            }
+          }
+        },
+        {
+          id: 4,
+          name: 'Мартехи',
+          image: IMAGES.loc4,
+          clueTitle: 'Чёрное перо у клавиатуры',
+          modes: {
+            work: {
+              question: 'Кто рулил рассылкой?',
+              correct: 'Скряга, он обещал все подарки себе',
+              wrong: [
+                'Чат-бот сам всё сделал',
+                'Оператор отвечал с ёлки'
+              ],
+              winMsg: 'Точно! Перо у клавиатуры всё объясняет.',
+              loseMsg: 'Бот честный, пером не пользуется. А вот кто-то пользуется...'
+            },
+            casual: {
+              question: 'Кто писал в чат от имени поддержки?',
+              correct: '«Алёша-вор», он же Скряга',
+              wrong: [
+                'Тихон с Косым',
+                'Семь нянек без ребёнка'
+              ],
+              winMsg: 'Точно! «Алёша! Алёша!» — бот всё слышал.',
+              loseMsg: 'Няньки заняты детьми, а вот вор как раз свободен.'
+            },
+            '18plus': {
+              question: 'Что случилось в 23:59?',
+              correct: 'Скряга нажал «отправить всем»',
+              wrong: [
+                'Система сама всё уронила',
+                'Всё сработало идеально'
+              ],
+              winMsg: 'Классика! 23:59 и кнопка «всем», перо в досье.',
+              loseMsg: 'Идеально? В 23:59? Не в этой вселенной!'
+            }
+          }
+        },
+        {
+          id: 5,
+          name: 'Бухгалтерия',
+          image: IMAGES.loc5,
+          clueTitle: 'Бантик в пустом сейфе',
+          modes: {
+            work: {
+              question: 'Куда делись деньги на подарки?',
+              correct: 'Скряга провёл их через авансовый отчёт',
+              wrong: [
+                'Всё закрыто по правилам',
+                'Премии без единой правки'
+              ],
+              winMsg: 'Всё сходится! Отчёт с бородатым почерком в досье.',
+              loseMsg: 'Без правок в бухгалтерии не бывает, ищем дальше!'
+            },
+            casual: {
+              question: 'Сколько времени ушло на подсчёт?',
+              correct: 'Пять минут, и сейф уже пуст',
+              wrong: [
+                'Всю ночь, до самых курантов',
+                'Целый квартал, как обычно'
+              ],
+              winMsg: 'Верно! «Пять минут, пять минут» — и нет подарков.',
+              loseMsg: 'Как обычно? Нет, всё случилось гораздо быстрее.'
+            },
+            '18plus': {
+              question: 'Что с бюджетом корпоратива?',
+              correct: 'Скряга согласовал всё за пять минут, касса пуста',
+              wrong: [
+                'Бюджет утверждён до конца года',
+                'Налог на оливье списал всё'
+              ],
+              winMsg: 'Невероятно, но факт! Все улики собраны.',
+              loseMsg: 'До конца года? Впервые в истории офиса... не в этот раз.'
+            }
+          }
+        },
+        {
+          id: 6,
+          name: 'Вёрстка',
+          image: IMAGES.loc6,
+          clueTitle: 'Строка, съехавшая на один пиксель',
+          modes: {
+            work: {
+              question: 'Что с письмом?',
+              correct: 'Скряга сдвинул всё на один пиксель',
+              wrong: [
+                'Всё протестировали вчера',
+                'Таблицы сами поехали'
+              ],
+              winMsg: 'Именно! Один пиксель, а нервов сколько.',
+              loseMsg: 'Таблицы сами не ездят, у них нет прав.'
+            },
+            casual: {
+              question: 'Как Скряга усыпил бдительность вёрстки?',
+              correct: '«Верили-верили и наконец поверили»',
+              wrong: [
+                'Пообещал таблице премию',
+                'Усыпил колядками'
+              ],
+              winMsg: 'Именно! Таблица поверила, а Скряга ушёл с пикселями.',
+              loseMsg: 'Таблицы не слушают колядки, а вот гипноз действует.'
+            },
+            '18plus': {
+              question: 'Кто сломал вёрстку?',
+              correct: 'Скряга удалил тег: «так задумано»',
+              wrong: [
+                'Заказчик одним взглядом',
+                'QA пропустило пару мелочей'
+              ],
+              winMsg: 'Да! «Так задумано» — фирменная фраза злодея.',
+              loseMsg: 'QA тут ни при чём, ломали сознательно и с пером.'
+            }
+          }
+        },
+        {
+          id: 7,
+          name: 'Маркетинг',
+          image: IMAGES.loc7,
+          clueTitle: 'Промокод «СКРЯГА2026»',
+          modes: {
+            work: {
+              question: 'Что написано в рассылке?',
+              correct: '«Я твой тайный Санта», подписался Скряга',
+              wrong: [
+                '«Скидка всем, кроме Скряги»',
+                '«С Новым годом, ваш офис»'
+              ],
+              winMsg: 'Верно! Тайный Санта не такой уж тайный.',
+              loseMsg: 'Скидка всем, кроме Скряги? Мечта, а не рассылка.'
+            },
+            casual: {
+              question: 'Куда ушли промокоды?',
+              correct: 'В Ухта-город, с Новым годом!',
+              wrong: [
+                'Всем подписчикам списком',
+                'Прямо в спам, где им место'
+              ],
+              winMsg: 'Точно! Промокоды до сих пор празднуют в Ухте.',
+              loseMsg: 'В спам? Нет, Скряга честно подписался своим именем.'
+            },
+            '18plus': {
+              question: 'Что нажал Скряга?',
+              correct: '«Отправить всем» в 23:59',
+              wrong: [
+                'Кнопку «разослать нормально»',
+                'Он вообще не трогал рассылку'
+              ],
+              winMsg: 'Именно! 23:59, кнопка «всем», подпись промокодом.',
+              loseMsg: 'Кнопки «нормально» в системе нет. Проверьте ещё раз!'
+            }
+          }
+        },
+        {
+          id: 8,
+          name: 'HR',
+          image: IMAGES.loc8,
+          clueTitle: 'Пропуск на имя Скряги',
+          modes: {
+            work: {
+              question: 'Кого приняли на работу?',
+              correct: 'Оленя, как в «Двенадцати месяцах»',
+              wrong: [
+                'Кикимору в отдел продаж',
+                'Бабушку на ресепшн'
+              ],
+              winMsg: 'Именно! Олень попросил зарплату морковью.',
+              loseMsg: 'Кикимора занята, а вот олень уже числится в штате.'
+            },
+            casual: {
+              question: 'Кто пришёл на собеседование?',
+              correct: 'Кикимора, рекомендации: лес и болото',
+              wrong: [
+                'Олень Рудольф, опыт: везу подарки',
+                'Букашка из сказки'
+              ],
+              winMsg: 'Есть улика! Кикимора порекомендовала Скряги.',
+              loseMsg: 'Рудольф уже принят, сегодня приходила другая гостья...'
+            },
+            '18plus': {
+              question: 'Что с премиями?',
+              correct: 'Скряга выдал их оленям, людям в январе',
+              wrong: [
+                'Всем выплатили вовремя',
+                'Премии спрятали в сейфе'
+              ],
+              winMsg: 'Классика! «В январе» — любимое слово злодея.',
+              loseMsg: 'Вовремя? Посмотрите на пропуск с бородатым фото.'
+            }
+          }
+        },
+        {
+          id: 9,
+          name: 'Авторы',
+          image: IMAGES.loc9,
+          clueTitle: 'Черновик «Спасибо за всё, увольняюсь!»',
+          modes: {
+            work: {
+              question: 'Что сделал Скряга с текстом?',
+              correct: 'Расставил запятые: «Казнить, нельзя помиловать»',
+              wrong: [
+                'Написал всё сам вовремя',
+                'Попросил совета у каталога'
+              ],
+              winMsg: 'Верно! Одна запятая, а какой смысл.',
+              loseMsg: 'Вовремя? Авторы так не умеют. А вот запятые ставить умеет кое-кто другой.'
+            },
+            casual: {
+              question: 'Кто правил финал письма?',
+              correct: 'Бунша: «А я думал... он есть!»',
+              wrong: [
+                'Офисный кот лапой',
+                'Сам текст, внезапно'
+              ],
+              winMsg: 'Именно! Печать Бунши прямо на полях страницы.',
+              loseMsg: 'Кот занят, он спит. А вот финал правил придворный...'
+            },
+            '18plus': {
+              question: 'Какую правку внёс Скряга?',
+              correct: 'Финал: «спасибо за всё, увольняюсь»',
+              wrong: [
+                'Правки закончились',
+                'Копирайтер ушёл в ТЗ'
+              ],
+              winMsg: 'Хлёстко и верно! Такие правки только от Скряги.',
+              loseMsg: 'Правки не кончаются никогда. Финал правил кое-кто другой.'
+            }
+          }
+        }
+      ];
+
+      // =========================================================
+      // 4. АУДИО-ДВИЖОК (Web Audio API, работает оффлайн)
+      // =========================================================
+      class HolidayAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.playingMusic = false;
+          this.timerId = null;
+          this.noteIdx = 0;
+
+          // Уютная мелодия ("Jingle Bells" мотив)
+          this.melody = [
+            [110.00, 0.22], [110.00, 0.22], [130.81, 0.22], [110.00, 0.22],
+            [98.00, 0.22], [110.00, 0.22], [164.81, 0.22], [146.83, 0.22],
+            [110.00, 0.22], [110.00, 0.22], [130.81, 0.22], [110.00, 0.22],
+            [98.00, 0.22], [82.41, 0.22], [110.00, 0.22], [110.00, 0.22]
+          ];
+        }
+
+        ensureCtx() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        startMusic() {
+          this.ensureCtx();
+          if (!this.ctx || this.playingMusic) return;
+          this.playingMusic = true;
+          this.scheduleNextNote();
+        }
+
+        scheduleNextNote() {
+          if (!this.playingMusic) return;
+          const [freq, dur] = this.melody[this.noteIdx % this.melody.length];
+          this.noteIdx++;
+
+          if (!this.muted && this.ctx) {
+            this.playTone(freq, dur * 0.95, 'sawtooth', 0.05);
+          }
+
+          this.timerId = setTimeout(() => {
+            this.scheduleNextNote();
+          }, dur * 560);
+        }
+
+        playTone(freq, duration, type = 'sine', volume = 0.08) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.03);
+        }
+
+        sfxCorrect() {
+          this.ensureCtx();
+          if (this.muted || !this.ctx) return;
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            setTimeout(() => this.playTone(f, 0.26, 'sine', 0.09), i * 75);
+          });
+        }
+
+        sfxWrong() {
+          this.ensureCtx();
+          if (this.muted || !this.ctx) return;
+          [349.23, 311.13, 277.18].forEach((f, i) => {
+            setTimeout(() => this.playTone(f, 0.22, 'triangle', 0.07), i * 95);
+          });
+        }
+
+        sfxVictory() {
+          this.ensureCtx();
+          if (this.muted || !this.ctx) return;
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+            setTimeout(() => this.playTone(f, 0.42, 'triangle', 0.1), i * 90);
+          });
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          if (!this.muted) {
+            this.startMusic();
+          }
+          return this.muted;
+        }
+      }
+
+      const audio = new HolidayAudio();
+
+      // =========================================================
+      // 5. СОСТОЯНИЕ ИГРЫ (без сохранения прогресса)
+      // =========================================================
+      const state = {
+        screen: 'start', // 'start' | 'location' | 'final' | 'result'
+        mode: 'work',
+        locationIndex: 0,
+        score: 0,
+        timeLeft: 45,
+        timerInterval: null,
+        answered: false,
+        locations: LOCATIONS.slice(0, 5),
+        clues: [null, null, null, null, null], // true = найдена, false = пропущена
+        finalAnswered: false,
+        finalCorrect: false,
+        bonusDone: false
+      };
+
+      const rootEl = document.getElementById('game-root');
+      const scoreValueEl = document.getElementById('score-value');
+      const scorePillEl = document.getElementById('score-pill');
+      const dossierPillsEl = document.getElementById('dossier-pills');
+      const muteBtnEl = document.getElementById('mute-btn');
+
+      // Гирлянда
+      const garlandBar = document.getElementById('garland-bar');
+      for (let i = 0; i < 24; i++) {
+        const bulb = document.createElement('span');
+        bulb.className = 'bulb';
+        garlandBar.appendChild(bulb);
+      }
+
+      muteBtnEl.addEventListener('click', () => {
+        const muted = audio.toggleMute();
+        muteBtnEl.textContent = muted ? '🔇 Без звука' : '🔊 Музыка';
+      });
+
+      function addScore(points) {
+        if (points <= 0) return;
+        state.score += points;
+        scoreValueEl.textContent = state.score;
+
+        const pop = document.createElement('span');
+        pop.className = 'score-pop';
+        pop.textContent = `+${points}`;
+        scorePillEl.appendChild(pop);
+        setTimeout(() => pop.remove(), 1250);
+      }
+
+      function updateDossierHud() {
+        const dots = dossierPillsEl.querySelectorAll('.dossier-dot');
+        state.clues.forEach((val, idx) => {
+          dots[idx].classList.remove('found', 'missed');
+          if (val === true) dots[idx].classList.add('found');
+          if (val === false) dots[idx].classList.add('missed');
+        });
+      }
+
+      function clearLocTimer() {
+        if (state.timerInterval) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+      }
+
+      // =========================================================
+      // 6. РЕНДЕРИНГ ЭКРАНОВ
+      // =========================================================
+      function renderStart() {
+        clearLocTimer();
+        state.screen = 'start';
+        updateDossierHud();
+        scoreValueEl.textContent = state.score;
+
+        rootEl.innerHTML = `
+          <section class="screen-card">
+            <div class="scene-frame">
+              <img src="${IMAGES.startScene}" alt="Новогодний офис CRM-group" />
+              <span class="scene-badge">Срочное дело • Офис CRM-group</span>
+            </div>
+            <h1>Ограбление года: кто украл подарки?</h1>
+            <p class="lead-text">
+              Накануне корпоратива из офиса CRM-group бесследно исчезли все подарки из-под ёлки.
+              Главный подозреваемый — Анти-Дед Мороз Скряга: скупой, старомодный и очень уставший согласовывать. Утащил все подарки на свой склад «до лучших времён».
+              Каждый раз вас ждут 5 случайных отделов из 9. Соберите улики по следам и назовите похитителя!
+            </p>
+
+            <div class="mode-heading">Выберите режим расследования</div>
+            <div class="modes-grid" id="modes-grid">
+              ${MODES.map(m => `
+                <button type="button" class="mode-card ${state.mode === m.id ? 'active' : ''}" data-mode="${m.id}">
+                  <img class="mode-cover" src="${m.cover}" alt="${escapeHtml(m.title)}" />
+                  <div>
+                    <div class="mode-title">
+                      <span>${escapeHtml(m.title)}</span>
+                      <span>${state.mode === m.id ? '✓' : ''}</span>
+                    </div>
+                    <div class="mode-desc">${escapeHtml(m.desc)}</div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+
+            <button type="button" class="btn-primary" id="start-btn">Начать расследование →</button>
+          </section>
+        `;
+
+        document.querySelectorAll('.mode-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            audio.startMusic();
+            state.mode = btn.dataset.mode;
+            renderStart();
+          });
+        });
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+          audio.startMusic();
+          state.locationIndex = 0;
+          state.score = 0;
+          state.bonusDone = false;
+          state.locations = shuffle(LOCATIONS).slice(0, 5);
+          state.clues = state.locations.map(() => null);
+          scoreValueEl.textContent = '0';
+          renderLocation();
+        });
+      }
+
+      function renderLocation() {
+        clearLocTimer();
+        state.screen = 'location';
+        state.answered = false;
+        state.timeLeft = 45;
+
+        const loc = state.locations[state.locationIndex];
+        const content = loc.modes[state.mode];
+        const options = shuffle([
+          { text: content.correct, isCorrect: true },
+          ...content.wrong.map(w => ({ text: w, isCorrect: false }))
+        ]);
+
+        updateDossierHud();
+
+        rootEl.innerHTML = `
+          <section class="screen-card">
+            <div class="location-header">
+              <div class="loc-step">Локация ${state.locationIndex + 1} из ${state.locations.length} • ${escapeHtml(loc.name)}</div>
+              <div class="timer-wrap">
+                <div class="timer-bar-bg">
+                  <div class="timer-bar-fill" id="timer-bar"></div>
+                </div>
+                <div class="timer-text" id="timer-text">45с</div>
+              </div>
+            </div>
+
+            <div class="scene-frame">
+              <img src="${loc.image}" alt="${escapeHtml(loc.name)}" />
+              <span class="scene-badge">Улика: ${escapeHtml(loc.clueTitle)}</span>
+            </div>
+
+            <h2>${escapeHtml(content.question)}</h2>
+
+            <div class="answers-list" id="answers-list">
+              ${options.map((opt, idx) => `
+                <button type="button" class="answer-btn" data-correct="${opt.isCorrect}" data-idx="${idx}">
+                  <span class="answer-key">${['A', 'B', 'C'][idx]}</span>
+                  <span>${escapeHtml(opt.text)}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div id="feedback-slot"></div>
+          </section>
+        `;
+
+        const timerBarEl = document.getElementById('timer-bar');
+        const timerTextEl = document.getElementById('timer-text');
+        const answerBtns = Array.from(document.querySelectorAll('.answer-btn'));
+
+        state.timerInterval = setInterval(() => {
+          state.timeLeft--;
+          const pct = Math.max(0, (state.timeLeft / 45) * 100);
+          timerBarEl.style.width = pct + '%';
+          timerTextEl.textContent = state.timeLeft + 'с';
+
+          if (state.timeLeft <= 15) {
+            timerBarEl.classList.add('danger');
+            timerTextEl.classList.add('danger');
+          }
+
+          if (state.timeLeft <= 0) {
+            clearLocTimer();
+            handleTimeout(answerBtns);
+          }
+        }, 1000);
+
+        answerBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.answered) return;
+            state.answered = true;
+            clearLocTimer();
+
+            const isCorrect = btn.dataset.correct === 'true';
+            answerBtns.forEach(b => {
+              b.disabled = true;
+              if (b === btn) {
+                b.classList.add(isCorrect ? 'correct' : 'wrong');
+              } else {
+                b.classList.add('dimmed');
+              }
+            });
+
+            if (isCorrect) {
+              const speedBonus = Math.round((state.timeLeft / 45) * 50);
+              const earned = 100 + speedBonus;
+              state.clues[state.locationIndex] = true;
+              updateDossierHud();
+              addScore(earned);
+              audio.sfxCorrect();
+
+              showLocationFeedback(
+                true,
+                `Верно! +${earned} очков (100 база + ${speedBonus} за скорость)`,
+                `${content.winMsg} Улика «${loc.clueTitle}» добавлена в досье.`
+              );
+            } else {
+              state.clues[state.locationIndex] = false;
+              updateDossierHud();
+              audio.sfxWrong();
+
+              showLocationFeedback(
+                false,
+                'Мимо! Улика ускользнула (+0 очков)',
+                content.loseMsg
+              );
+            }
+          });
+        });
+      }
+
+      function handleTimeout(answerBtns) {
+        if (state.answered) return;
+        state.answered = true;
+        answerBtns.forEach(b => {
+          b.disabled = true;
+          b.classList.add('dimmed');
+        });
+        state.clues[state.locationIndex] = false;
+        updateDossierHud();
+        audio.sfxWrong();
+
+        showLocationFeedback(
+          false,
+          'Время вышло! (+0 очков)',
+          'Время пролетело незаметно, а следы уже замело. Двигаемся дальше!'
+        );
+      }
+
+      function showLocationFeedback(isOk, title, subtitle) {
+        const slot = document.getElementById('feedback-slot');
+        const isLast = state.locationIndex === state.locations.length - 1;
+        slot.innerHTML = `
+          <div class="feedback-box ${isOk ? 'ok' : 'fail'}">
+            <div class="feedback-title">${escapeHtml(title)}</div>
+            <div class="feedback-sub">${escapeHtml(subtitle)}</div>
+            <button type="button" class="btn-primary" id="next-loc-btn">
+              ${isLast ? 'Перейти к финалу →' : 'Следующая локация →'}
+            </button>
+          </div>
+        `;
+
+        document.getElementById('next-loc-btn').addEventListener('click', () => {
+          if (isLast) {
+            renderFinal();
+          } else {
+            state.locationIndex++;
+            renderLocation();
+          }
+        });
+      }
+
+      function renderFinal() {
+        clearLocTimer();
+        state.screen = 'final';
+        state.finalAnswered = false;
+
+        const suspects = shuffle([
+          { name: 'Анти-Дед Мороз', isThief: true },
+          { name: 'Дед Мороз', isThief: false },
+          { name: 'Олень с пропуском', isThief: false }
+        ]);
+
+        rootEl.innerHTML = `
+          <section class="screen-card">
+            <div class="loc-step">Финал: называем вора</div>
+            <h1>Досье собрано — пора назвать вора!</h1>
+            <p class="lead-text">Сверьтесь с собранными по офису уликами и выберите того, кто утащил подарки.</p>
+
+            <div class="dossier-grid">
+              ${state.locations.map((loc, idx) => {
+                const found = state.clues[idx] === true;
+                return `
+                  <div class="clue-chip ${found ? '' : 'empty'}">
+                    <strong>${escapeHtml(loc.name)}</strong>
+                    <span>${found ? '✓ ' + escapeHtml(loc.clueTitle) : '✗ Улика упущена'}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div id="final-reveal-slot"></div>
+
+            <h2 id="final-question">Кто украл подарки?</h2>
+            <div class="answers-list" id="suspects-list">
+              ${suspects.map((s, idx) => `
+                <button type="button" class="answer-btn" data-thief="${s.isThief}">
+                  <span class="answer-key">${['A', 'B', 'C'][idx]}</span>
+                  <span>${escapeHtml(s.name)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        `;
+
+        const suspectBtns = Array.from(document.querySelectorAll('#suspects-list .answer-btn'));
+        suspectBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.finalAnswered) return;
+            state.finalAnswered = true;
+            const isThief = btn.dataset.thief === 'true';
+            state.finalCorrect = isThief;
+
+            suspectBtns.forEach(b => {
+              b.disabled = true;
+              if (b === btn) {
+                b.classList.add(isThief ? 'correct' : 'wrong');
+              } else if (b.dataset.thief === 'true') {
+                b.classList.add('correct');
+              } else {
+                b.classList.add('dimmed');
+              }
+            });
+
+            if (isThief) {
+              addScore(100);
+              audio.sfxVictory();
+            } else {
+              audio.sfxWrong();
+            }
+
+            const revealSlot = document.getElementById('final-reveal-slot');
+            revealSlot.innerHTML = `
+              <div class="scene-frame" style="margin-top: 8px;">
+                <img src="${IMAGES.grachReveal}" alt="Скряга с подарками в берлоге" />
+                <span class="scene-badge">Вор пойман!</span>
+              </div>
+              <div class="feedback-box ${isThief ? 'ok' : 'fail'}" style="margin-bottom: 16px;">
+                <div class="feedback-title">
+                  ${isThief ? 'Попался! Это Анти-Дед Мороз! (+100 очков)' : 'Мимо! Вор — Анти-Дед Мороз! (+0 очков)'}
+                </div>
+                <div class="feedback-sub">
+                  Скупой Анти-Дед Мороз решил, что «до лучших времён» — это к нему на склад. Но мы его нашли и вернули мешок под ёлку CRM-group!
+                </div>
+                <button type="button" class="btn-primary" id="to-result-btn">Посмотреть результат →</button>
+              </div>
+            `;
+
+            document.getElementById('to-result-btn').addEventListener('click', renderResult);
+          });
+        });
+      }
+
+      function renderResult() {
+        clearLocTimer();
+        state.screen = 'result';
+        audio.sfxVictory();
+
+        let rank = 'Олень без рогов';
+        let rankComment = 'Скряга почти сбил вас со следа, но подарки всё равно спасены — в следующий раз очки точно будут вашими!';
+        if (state.score >= 650) {
+          rank = 'Новогодний детектив';
+          rankComment = 'Безупречная скорость и стальная дедукция! В CRM-group такой сыщик на вес золота.';
+        } else if (state.score >= 350) {
+          rank = 'Сыщик с пропуском';
+          rankComment = 'Отличная работа! Большинство улик собрано, корпоратив и подарки спасены.';
+        }
+
+        const cluesFound = state.clues.filter(c => c === true).length;
+
+        rootEl.innerHTML = `
+          <section class="screen-card result-hero">
+            <div class="scene-frame">
+              <img src="${IMAGES.resultCongrats}" alt="С Новым годом, CRM-group!" />
+              <span class="scene-badge">С Новым годом, CRM-group!</span>
+            </div>
+
+            <div class="loc-step">Итоги расследования</div>
+            <div class="result-score-big">${state.score} очков</div>
+            <div class="rank-badge">${escapeHtml(rank)}</div>
+
+            <p class="result-stats">
+              Собрано улик: <strong>${cluesFound} из ${state.locations.length}</strong> •
+              Вор в финале: <strong>${state.finalCorrect ? 'угадан верно' : 'раскрыт с подсказкой'}</strong><br/>
+              ${escapeHtml(rankComment)}
+            </p>
+
+            ${state.bonusDone ? '' : '<button type="button" class="btn-primary" id="bonus-btn" style="margin-bottom: 12px; background: linear-gradient(135deg, #e65100, #f6c445);">Бонус для самых стойких: лови мандарины! 🍊</button>'}
+            <button type="button" class="btn-primary" id="replay-btn">Сыграть ещё раз</button>
+          </section>
+        `;
+
+        const bonusBtn = document.getElementById('bonus-btn');
+        if (bonusBtn) bonusBtn.addEventListener('click', renderBonus);
+
+        document.getElementById('replay-btn').addEventListener('click', () => {
+          state.score = 0;
+          state.locations = shuffle(LOCATIONS).slice(0, 5);
+          state.clues = state.locations.map(() => null);
+          state.locationIndex = 0;
+          renderStart();
+        });
+      }
+
+      // =========================================================
+      // 6.5 БОНУС-ИГРА «ЛОВИ МАНДАРИНЫ»
+      // =========================================================
+      function renderBonus() {
+        clearLocTimer();
+        state.screen = 'bonus';
+
+        const DURATION = 25;
+        let timeLeft = DURATION;
+        let bonusScore = 0;
+
+        rootEl.innerHTML = `
+          <section class="screen-card">
+            <div class="loc-step">Бонус для самых стойких 🍊</div>
+            <h1>Лови мандарины!</h1>
+            <p class="lead-text">
+              Двигай шапку и лови мандарины (+10), подарки (+25) и редкие звёзды (+50).
+              Но берегись Скряги: он ворует 30 очков! У тебя 25 секунд.
+            </p>
+            <div class="bonus-hud">
+              <div class="timer-wrap" style="flex:1; max-width: 260px;">
+                <div class="timer-bar-bg"><div class="timer-bar-fill" id="bonus-bar" style="width:100%"></div></div>
+                <div class="timer-text" id="bonus-time">${DURATION}с</div>
+              </div>
+              <div class="score-pill"><span>★</span><span id="bonus-score">0</span></div>
+            </div>
+            <div class="bonus-field" id="bonus-field">
+              <div class="bonus-basket" id="bonus-basket">🎅</div>
+            </div>
+            <div id="bonus-end-slot"></div>
+          </section>
+        `;
+
+        const field = document.getElementById('bonus-field');
+        const basket = document.getElementById('bonus-basket');
+        const scoreEl = document.getElementById('bonus-score');
+        const timeEl = document.getElementById('bonus-time');
+        const barEl = document.getElementById('bonus-bar');
+        const W = field.clientWidth;
+        const H = field.clientHeight;
+        let basketX = W / 2;
+        const items = [];
+
+        function moveBasket(clientX) {
+          const rect = field.getBoundingClientRect();
+          basketX = Math.min(W - 30, Math.max(30, clientX - rect.left));
+          basket.style.left = basketX + 'px';
+        }
+        field.addEventListener('mousemove', e => moveBasket(e.clientX));
+        field.addEventListener('touchmove', e => {
+          e.preventDefault();
+          if (e.touches[0]) moveBasket(e.touches[0].clientX);
+        }, { passive: false });
+
+        const ITEMS = [
+          { emoji: '🍊', value: 10, w: 0.58 },
+          { emoji: '🎁', value: 25, w: 0.20 },
+          { emoji: '⭐', value: 50, w: 0.08 },
+          { emoji: '🐦‍⬛', value: -30, w: 0.14 }
+        ];
+        function pickItem() {
+          let r = Math.random();
+          for (const it of ITEMS) {
+            if ((r -= it.w) <= 0) return it;
+          }
+          return ITEMS[0];
+        }
+
+        function spawn() {
+          const it = pickItem();
+          const el = document.createElement('span');
+          el.className = 'bonus-item';
+          el.textContent = it.emoji;
+          const x = 24 + Math.random() * (W - 48);
+          el.style.left = x + 'px';
+          field.appendChild(el);
+          items.push({ el, x, y: -50, speed: 2.4 + Math.random() * 2.2, value: it.value, emoji: it.emoji });
+        }
+
+        function popText(x, y, text, color) {
+          const p = document.createElement('span');
+          p.className = 'bonus-catch-pop';
+          p.textContent = text;
+          p.style.left = x + 'px';
+          p.style.top = y + 'px';
+          p.style.color = color;
+          field.appendChild(p);
+          setTimeout(() => p.remove(), 800);
+        }
+
+        const spawnInt = setInterval(spawn, 430);
+        const tickInt = setInterval(() => {
+          for (let i = items.length - 1; i >= 0; i--) {
+            const it = items[i];
+            it.y += it.speed;
+            it.el.style.top = it.y + 'px';
+            const caught = it.y > H - 78 && it.y < H - 20 && Math.abs(it.x - basketX) < 52;
+            if (caught) {
+              bonusScore += it.value;
+              scoreEl.textContent = bonusScore;
+              audio.sfxCorrect();
+              popText(it.x, H - 90, (it.value > 0 ? '+' : '') + it.value, it.value > 0 ? '#7cfc98' : '#ff8a80');
+              it.el.remove();
+              items.splice(i, 1);
+            } else if (it.y > H + 50) {
+              it.el.remove();
+              items.splice(i, 1);
+            }
+          }
+        }, 40);
+
+        const countdownInt = setInterval(() => {
+          timeLeft--;
+          timeEl.textContent = timeLeft + 'с';
+          barEl.style.width = Math.max(0, (timeLeft / DURATION) * 100) + '%';
+          if (timeLeft <= 5) {
+            barEl.classList.add('danger');
+            timeEl.classList.add('danger');
+          }
+          if (timeLeft <= 0) finish();
+        }, 1000);
+
+        function finish() {
+          clearInterval(spawnInt);
+          clearInterval(tickInt);
+          clearInterval(countdownInt);
+          items.forEach(it => it.el.remove());
+          state.bonusDone = true;
+          if (bonusScore > 0) addScore(bonusScore);
+
+          const slot = document.getElementById('bonus-end-slot');
+          slot.innerHTML = `
+            <div class="feedback-box ${bonusScore > 0 ? 'ok' : 'fail'}">
+              <div class="feedback-title">${bonusScore > 0 ? `Собрано мандаринов на +${bonusScore} очков!` : 'Скряга увёз все мандарины! (+0)'}</div>
+              <div class="feedback-sub">
+                ${bonusScore >= 300 ? 'Легенда! Так ловко даже Дед Мороз завидует.' :
+                  bonusScore > 0 ? 'Корзинка полная, корпоратив спасён!' :
+                  'Ничего страшного: мандарины всё равно найдутся под ёлкой.'}
+              </div>
+              <button type="button" class="btn-primary" id="back-result-btn">К итогам расследования →</button>
+            </div>
+          `;
+          document.getElementById('back-result-btn').addEventListener('click', renderResult);
+        }
+      }
+
+      // =========================================================
+      // 7. АНИМАЦИЯ СНЕГА НА CANVAS
+      // =========================================================
+      function initSnow() {
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let width = 0;
+        let height = 0;
+        const flakes = [];
+        const count = 65;
+
+        function resize() {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        for (let i = 0; i < count; i++) {
+          flakes.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 1.5 + Math.random() * 3.2,
+            speedY: 0.5 + Math.random() * 1.2,
+            speedX: -0.35 + Math.random() * 0.7,
+            alpha: 0.35 + Math.random() * 0.55
+          });
+        }
+
+        function tick() {
+          ctx.clearRect(0, 0, width, height);
+          for (const f of flakes) {
+            f.y += f.speedY;
+            f.x += f.speedX;
+            if (f.y > height + 5) {
+              f.y = -5;
+              f.x = Math.random() * width;
+            }
+            if (f.x > width + 5) f.x = -5;
+            if (f.x < -5) f.x = width + 5;
+
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+            ctx.fill();
+          }
+          requestAnimationFrame(tick);
+        }
+        tick();
+      }
+
+      // =========================================================
+      // 8. ПАСХАЛКИ
+      // =========================================================
+      function showToast(msg) {
+        const t = document.createElement('div');
+        t.className = 'easter-toast';
+        t.textContent = msg;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 4200);
+      }
+
+      // Пасхалка 1: 5 кликов по логотипу
+      const brandLogo = document.querySelector('.brand-logo');
+      let logoClicks = 0;
+      let logoTimer = null;
+      let logoDone = false;
+      brandLogo.style.cursor = 'pointer';
+      brandLogo.title = 'Кликни 5 раз, говорят, бывает пасхалка...';
+      brandLogo.addEventListener('click', () => {
+        if (logoDone) return;
+        logoClicks++;
+        clearTimeout(logoTimer);
+        logoTimer = setTimeout(() => { logoClicks = 0; }, 3000);
+        if (logoClicks >= 5) {
+          logoDone = true;
+          addScore(50);
+          audio.sfxVictory();
+          showToast('Пасхалка! 5 кликов по логотипу. Секрет от мартехов: пусть ТЗ будут понятными, а оливье бесконечным! +50');
+        }
+      });
+
+      // Пасхалка 2: набрать «2026»
+      let typed = '';
+      let codeDone = false;
+      document.addEventListener('keydown', e => {
+        if (!e.key || e.key.length !== 1) return;
+        typed = (typed + e.key).slice(-4);
+        if (!codeDone && typed === '2026') {
+          codeDone = true;
+          addScore(200);
+          audio.sfxVictory();
+          showToast('Секретный код «2026»! Скряга такого не ожидал. +200 очков');
+        }
+      });
+
+      initSnow();
+      renderStart();
+    })();
+  </script>
+</body>
+</html>
