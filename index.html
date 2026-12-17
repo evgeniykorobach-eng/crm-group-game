@@ -2402,16 +2402,17 @@
               <span class="scene-badge">Кейс №2026 • Офис CRM-group</span>
             </div>
             <h1>Ограбление года: кто украл подарки?</h1>
-            <p class="lead-text">
-              Накануне корпоратива из офиса CRM-group бесследно исчезли все подарки из-под ёлки. Камеры молчат, охрана в шоке.
-              Под подозрением трое: <strong>Анти-Дед Мороз Скряга</strong> — скупой и очень уставший согласовывать; <strong>Дед Мороз</strong> — подозрительно весёлый в этом году; и <strong>Олень с пропуском</strong> — целый день ходил по офису без сопровождения.
-              Каждый раз вас ждут 5 случайных отделов из 9. Соберите улики и назовите похитителя. Но предупреждаем: в этом деле не всё так очевидно, как кажется…
-            </p>
 
             <div class="mode-heading">✍️ Как тебя зовут, детектив? Имя попадёт в общую турнирную таблицу</div>
             <input type="text" class="name-input" id="player-name" maxlength="18"
               placeholder="Напиши имя или ник — например, Женя К."
               value="${escapeHtml(state.playerName)}" />
+
+            <p class="lead-text">
+              Накануне корпоратива из офиса CRM-group бесследно исчезли все подарки из-под ёлки. Камеры молчат, охрана в шоке.
+              Под подозрением трое: <strong>Анти-Дед Мороз Скряга</strong> — скупой и очень уставший согласовывать; <strong>Дед Мороз</strong> — подозрительно весёлый в этом году; и <strong>Олень с пропуском</strong> — целый день ходил по офису без сопровождения.
+              Каждый раз вас ждут 5 случайных отделов из 9. Соберите улики и назовите похитителя. Но предупреждаем: в этом деле не всё так очевидно, как кажется…
+            </p>
 
             <div class="mode-heading">Выберите режим расследования</div>
             <div class="modes-grid" id="modes-grid">
@@ -2925,11 +2926,38 @@
                   <tbody>${rows}</tbody>
                 </table>`
               : '<div class="board-empty">Пока пусто — стань первым детективом в таблице!</div>'}
+
+            <div class="mode-heading" style="margin-top: 18px;">✍️ Твоё имя в таблице</div>
+            <input type="text" class="name-input" id="board-name" maxlength="18"
+              placeholder="Напиши имя и нажми Enter — «Безымянный детектив» переименуется"
+              value="${escapeHtml(state.playerName)}" />
+
             <button type="button" class="btn-primary" id="board-back-btn">← На главную</button>
           </section>
         `;
 
         document.getElementById('board-back-btn').addEventListener('click', renderStart);
+
+        const boardNameInput = document.getElementById('board-name');
+        boardNameInput.addEventListener('change', () => {
+          const nm = boardNameInput.value.trim();
+          state.playerName = boardNameInput.value;
+          localStorage.setItem('crmGroupPlayer', boardNameInput.value);
+          if (!nm) return;
+          const board = loadBoard();
+          let changed = false;
+          board.forEach(e => {
+            if (e.name === 'Безымянный детектив') {
+              e.name = nm;
+              changed = true;
+              syncBoardEntry(e);
+            }
+          });
+          if (changed) {
+            localStorage.setItem(BOARD_KEY, JSON.stringify(board));
+            renderLeaderboard();
+          }
+        });
       }
 
       // =========================================================
