@@ -2132,14 +2132,18 @@
       const SUPABASE_KEY = 'sb_publishable_suL9fEIrkhLibtr0tTBceg_pcCs4e2u';
 
       function loadBoard() {
-        try { return JSON.parse(localStorage.getItem(BOARD_KEY)) || []; }
+        try { return (JSON.parse(localStorage.getItem(BOARD_KEY)) || []).filter(isSaneEntry); }
         catch (e) { return []; }
+      }
+      function isSaneEntry(e) {
+        return e && e.id && typeof e.name === 'string' &&
+          typeof e.score === 'number' && e.score >= 0 && e.score <= 2000;
       }
       function mergeBoards(a, b) {
         const map = {};
         a.concat(b).forEach(e => {
-          if (!e || !e.id) return;
-          if (!map[e.id] || (e.score || 0) > (map[e.id].score || 0)) map[e.id] = e;
+          if (!isSaneEntry(e)) return;
+          if (!map[e.id] || e.score > map[e.id].score) map[e.id] = e;
         });
         return Object.values(map).sort((x, y) => y.score - x.score).slice(0, 50);
       }
