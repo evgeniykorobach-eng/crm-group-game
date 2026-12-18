@@ -210,26 +210,6 @@
       100% { opacity: 0; transform: translateY(-34px) scale(1); }
     }
 
-    .mute-btn {
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.07);
-      color: var(--text);
-      font-size: 0.85rem;
-      font-weight: 600;
-      transition: all 0.2s ease;
-    }
-
-    .mute-btn:hover {
-      background: rgba(255, 255, 255, 0.14);
-      border-color: var(--gold);
-    }
-
     /* Главная карточка экрана */
     .screen-card {
       background: var(--card-bg);
@@ -1057,8 +1037,7 @@
           <span>★</span>
           <span id="score-value">0</span>
         </div>
-        <button class="mute-btn" id="mute-btn" type="button">🔊 Музыка</button>
-      </div>
+             </div>
     </header>
 
     <main id="game-root"></main>
@@ -2080,17 +2059,6 @@
         constructor() {
           this.ctx = null;
           this.muted = false;
-          this.playingMusic = false;
-          this.timerId = null;
-          this.noteIdx = 0;
-
-          // Уютная мелодия ("Jingle Bells" мотив)
-          this.melody = [
-            [110.00, 0.22], [110.00, 0.22], [130.81, 0.22], [110.00, 0.22],
-            [98.00, 0.22], [110.00, 0.22], [164.81, 0.22], [146.83, 0.22],
-            [110.00, 0.22], [110.00, 0.22], [130.81, 0.22], [110.00, 0.22],
-            [98.00, 0.22], [82.41, 0.22], [110.00, 0.22], [110.00, 0.22]
-          ];
         }
 
         ensureCtx() {
@@ -2103,27 +2071,6 @@
           if (this.ctx && this.ctx.state === 'suspended') {
             this.ctx.resume().catch(() => {});
           }
-        }
-
-        startMusic() {
-          this.ensureCtx();
-          if (!this.ctx || this.playingMusic) return;
-          this.playingMusic = true;
-          this.scheduleNextNote();
-        }
-
-        scheduleNextNote() {
-          if (!this.playingMusic) return;
-          const [freq, dur] = this.melody[this.noteIdx % this.melody.length];
-          this.noteIdx++;
-
-          if (!this.muted && this.ctx) {
-            this.playTone(freq, dur * 0.95, 'sawtooth', 0.05);
-          }
-
-          this.timerId = setTimeout(() => {
-            this.scheduleNextNote();
-          }, dur * 560);
         }
 
         playTone(freq, duration, type = 'sine', volume = 0.08) {
@@ -2164,14 +2111,6 @@
           [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
             setTimeout(() => this.playTone(f, 0.42, 'triangle', 0.1), i * 90);
           });
-        }
-
-        toggleMute() {
-          this.muted = !this.muted;
-          if (!this.muted) {
-            this.startMusic();
-          }
-          return this.muted;
         }
       }
 
@@ -2248,7 +2187,6 @@
       const scoreValueEl = document.getElementById('score-value');
       const scorePillEl = document.getElementById('score-pill');
       const dossierPillsEl = document.getElementById('dossier-pills');
-      const muteBtnEl = document.getElementById('mute-btn');
 
       // Гирлянда
       const garlandBar = document.getElementById('garland-bar');
@@ -2257,11 +2195,6 @@
         bulb.className = 'bulb';
         garlandBar.appendChild(bulb);
       }
-
-      muteBtnEl.addEventListener('click', () => {
-        const muted = audio.toggleMute();
-        muteBtnEl.textContent = muted ? '🔇 Без звука' : '🔊 Музыка';
-      });
 
       function addScore(points) {
         if (points <= 0) return;
@@ -2390,7 +2323,6 @@
 
         document.querySelectorAll('.mode-card').forEach(btn => {
           btn.addEventListener('click', () => {
-            audio.startMusic();
             state.mode = btn.dataset.mode;
             renderStart();
           });
@@ -2404,7 +2336,6 @@
             nameInput.placeholder = 'Сначала напиши имя — оно нужно для таблицы!';
             return;
           }
-          audio.startMusic();
           state.locationIndex = 0;
           state.score = 0;
           state.bonusDone = false;
